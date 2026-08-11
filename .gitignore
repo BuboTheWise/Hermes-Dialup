@@ -1,0 +1,34 @@
+# Gradle
+.gradle/
+build/
+**/build/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.swo
+
+# Android
+local.properties
+/build_output/
+*.apk
+*.aab
+
+# IDE & OS
+.DS_Store
+Thumbs.db
+
+# Node/Capacitor (Track A)
+node_modules/
+capacitor.cordova.json
+
+# Secrets / credentials - never commit
+*.keystore
+*.jks
+secrets/
+.env
+.env.*
