@@ -7,8 +7,8 @@ This document records the pinned Hermes Agent upstream commit and sync methodolo
 | Field | Value |
 |-------|-------|
 | Repository | NousResearch/hermes-agent |
-| Pinned Commit | *Not yet set* |
-| Last Synced | 2026-08-10 |
+| Pinned Commit | `979ca57a5` (Merge pull request #86 from kshitij4poor/fix/handoff-cleanup-race, Aug 18) |
+| Last Synced | 2026-08-18 |
 
 ## Sync Methodology
 

@@ -1,33 +1,184 @@
-# Hermes Dialup — Architecture
+# High-Level Architecture — Track B (Native Android)
 
-This document summarizes the design decisions and rationale for Track A / Track B. See [IDEA.md](../IDEA.md) for the full specification.
+## System Overview
 
-## Two Tracks, One Protocol
+```
+┌───────────────┐                          ┌──────────────────┐
+│  Hermes Phone │◄──── HTTP/WS ──────►    │   Hermes Gateway  │
+│  (Android)    │                          │   (Python/aiohttp)│
+└───────────────┘
+     │                                        │
+     │ WebSocket (JSON-RPC)                   │ Local LLM + tools
+     │ Agent events stream                    │ via agent profile/process run/prompt-submit
+```
 
-Both tracks speak to the same Hermes gateway (HTTP + WebSocket). The difference is purely in presentation:
+### Communication Paths
 
-- **Track A (WebView wrapper):** Capacitor shell that boots the upstream Desktop React renderer. Fast validation that our bridge/connection pipeline works. Abandonable once native UI lands.
-- **Track B (Native Android):** Direct HTTP/WebSocket client in Kotlin, Jetpack Compose UI. Phone-optimized, no WebView dependency for core chat flow. This is the real product.
+| Direction | Protocol | Use Case |
+|-----------|----------|----------|
+| Android → Gateway | HTTP REST | Session list, message history, auth, model info |
+| Android → Gateway | WebSocket JSON-RPC | Chat input (submit prompt) |
+| Gateway → Android | WebSocket events | Token streaming, tool calls, status updates |
 
-## Why Protocol Observation Over Dependency?
+### Why Option B (Native)? The agent runs the app directly — no WebView needed.
 
-Rather than importing upstream TypeScript modules, we reverse-engineer the actual HTTP + WebSocket protocol:
+- **Offline-friendly**: Session state persisted in Room DB cache.
+- **Battery efficiency**: No Chrome background process draining battery.
+- **Performance**: Compose delivers smooth 60fps without WebView overhead.
+- **Security-sensitive configs, tool outputs visible through native UI.
+- **No browser sandbox limitations** — direct file browser access.
 
-1. Inspect network traffic from Desktop client
-2. Document endpoints, schemas, auth flows in [PROTOCOL.md](PROTOCOL.md)
-3. Generate Kotlin types from observed behavior
+---
 
-Wire protocols stabilize faster than internal module APIs. If upstream adds an endpoint, we don't break. If they change one, we detect it via `check-compat.sh`.
+## Package Structure
 
-## Resilience Matrix
+```
+app/
+├── src/main/kotlin/com/hermesdialup/
+│   ├── di/                    # Hilt modules
+│   │   ├── NetworkModule.kt
+│   │   ├── DatabaseModule.kt
+│   │   └── RepositoryModule.kt
+│   ├── data/
+│   │   ├── model/             # Data classes (Session, Message, ToolCall)
+│   │   ├── local/             # Room database & DAOs
+│   │   ├── remote/            # OkHttp clients, Retrofit interfaces
+│   │   └── repository/        # Remote-first repo + cache layer
+│   ├── network/               # JSON-RPC protocol, WS client, HTTP API
+│   ├── compose/               # Compose UI screens & components
+│   ├── model/                 # UI state models (view models)
+│   └── MainActivity.kt
+├── build.gradle.kts
+└── AndroidManifest.xml
 
-| Upstream Change | Track A | Track B |
-|----------------|---------|---------|
-| React UI rewrite | Breaks (depends on renderer) | Unaffected |
-| API endpoint change | May break if bridge mismatches | Detected by compat script |
-| Electron preload change | Likely breaks | Unaffected |
-| Auth flow change | Both need update | Both need update |
+docs/                          # You are here
+proto/                         # Kotlin types / generated from upstream
+scripts/                       # Proto extraction, sync tooling, testing
+```
 
-## Runtime Model
+---
 
-Phone is a pure client. All agent execution, tools, filesystem, memory, skills run on the remote Hermes host. Tailscale is the recommended network path.
+## Tech Stack
+
+| Layer | Technology | Purpose |
+|-------|-----------|---------|
+| UI | Jetpack Compose | Declarative, modern Android UI |
+| Networking — HTTP | OkHttp + Retrofit 2.x | REST API calls (sessions, models, health) |
+| Networking — WS | Kotlinx WebSocket Client | Real-time agent streaming chat |
+| DI | Hilt | Dependency injection framework |
+| Persistence | Room ORM + DataStore | Cached sessions/messages, user prefs |
+| Concurrency | Coroutines + Flow | Async operations and reactive streams |
+
+---
+
+## Wire Protocol
+
+The gateway exposes two interface types:
+
+### 1. HTTP REST API (Standard aiohttp routes)
+
+**Base URL:** `http://<gateway-host>:<port>`
+
+Session management, model querying, message fetching. Full route table in PROTOCOL.md.
+
+### 2. WebSocket JSON-RPC (Realtime chat/streaming)
+
+**Endpoint:** `ws://<gateway-host>:<port>/api/ws?token=<ticket>&profile=<name>`
+
+JSON-RPC 2.0 protocol over WebSocket:
+- Client sends requests with methods like `"prompt.submit"` to submit messages
+- Server streams events: `message.start`, `message.delta`, `tool.start`, `tool.complete`
+- Auth via single-use ticket obtained from `/api/ws-ticket` endpoint or Tailscale (local) profile token
+
+**Critical JSON-RPC Methods:**
+
+| Method | Direction | Description |
+|--------|-----------|-------------|
+| `gateway.ready` | Server | Connection established, ready for chat |
+| `prompt.submit` | Client → Server | Submit user message to active session |
+| `model.set` | Client → Server | Switch model for current session |
+| `session.switch` | Client → Server | Switch to session by ID |
+| `session.info.response` | Server → Client | Session metadata update |
+| `message.start` | Server → Client | Agent message begins |
+| `message.delta` | Server → Client | Token chunk (streaming) |
+| `message.complete` | Server → Client | Message finished + tool call data |
+| `tool.call` | Server → Client | Tool invocation card with name, params, result/state |
+| `status.update` | Server → Client | Status/error notification |
+
+---
+
+## Auth Flow (Track B Specific)
+
+```
+┌──────────┐                  ┌───────────────┐
+│  Android │   HTTPS POST     │  Hermes HTTP  │
+│          │◄────────────────>│  Gateway      │
+│          │   ← token        │  /api/status  │
+│          │                  │  X-Api-Key    │
+└──────────┘                  └───────────────┘
+```
+
+### Tailscale (local) auth model:
+1. Connect HTTPS to `<bubo>.headscale.internal:<port>/api/...` via Tailscale DNS.
+2. API key from `API_SERVER_KEY` config value (`Authorization: Bearer <key>`) in HTTP requests.)
+3. WS token issued single-use ticket for the WebSocket connection.
+
+---
+
+## Data Flow (Chat)
+
+```
+User → [Input Bar] → ViewModel.prompt(msg)
+  ↓
+Repository.chat(sessionId, msg)
+  ↓
+OkHttp POST /api/sessions/{id}/chat/stream
+  ↓
+JSON-RPC response events streamed back as SSE-like WS messages
+  ↓
+MessageRepository.save(token) ← Room DB write
+  ↓
+Compose re-renders with new content
+```
+
+---
+
+## Offline Strategy (V2 Phase)
+
+- All chat messages cached locally in Room DB for current session.
+- Connection status persisted via DataStore.
+- Session list works offline from cache.
+- Reconnect on network restore via OkHttp interceptors + exponential backoff.
+
+---
+
+## Design System
+
+**Hermes "retro" aesthetic:**
+- Dark theme by default, follows device preference when light is requested.
+- Flat surfaces with subtle elevation — no box shadows.
+- Borderless cards, minimal dividers.
+- Quick functional transitions (~100ms duration).
+- Respect `reduced-motion` accessibility setting.
+
+### Color Palette Reference (from NOUS_DESIGN_GUIDE.md)
+
+| Token | Value | Usage |
+|-------|-------|-------|
+| Surface Primary | `#0A0E14` | Background/containers |
+| Surface Elevated | `#12192B` | Cards, elevated surfaces |
+| Text Primary | `#FDFCFA` | Main text |
+| Border Default | `rgba(36, 45, 57, 0.8)` | Subtle borders |
+| Primary Accent | `#FFB800` (gold/amber) | Brand accent |
+
+---
+
+## Security Surface
+
+| Concern | Mitigation |
+|---------|-----------|
+| API key storage | Android KeyStore (encrypted), never in SharedPreferences |
+| Connection URLs | Stored securely, Tailscale-first |
+| Message content | Local Room DB with user-controlled retention |
+| Tool call output sanitization | Sanitized/whitelist before rendering |
+| XSS via agent responses | Compose auto-escapes — no HTML injection risk (unlike Track A WebView) |
