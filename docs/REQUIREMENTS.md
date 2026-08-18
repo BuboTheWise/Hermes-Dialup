@@ -13,29 +13,34 @@
 - [ ] Validate connection via `/api/status` health endpoint.
 - [ ] Reconnect on network disruption with exponential backoff and visual feedback.
 
-### F1: Session Management
+### F2: Session Management
 - [ ] List active sessions from remote gateway (`GET /api/sessions`).
 
-### F2: Chat Communication
+### F3: Chat Communication
 - [ ] Send user messages to the current session via WebSocket JSON-RPC dispatch.
 - [ ] Receive and display agent responses with real-time streaming (token-by-token).
 - [ ] Show thinking/reasoning states during processing.
 - [ ] Display inline tool call cards (name, params summary, expandable output, state indicator).
 
-### F3: Agent Response Rendering
+### F4: Agent Response Rendering
 - [ ] Stream message tokens into formatted text bubbles as they arrive.
 - [ ] Tool calls appear as collapsible cards inline with the response flow.
   - Name + truncated input shown by default.
   - Expandable to reveal full params and output.
   - State indicators (loading, complete, error).
 
-**F7: Model Selection
+### F5: Model Selection
 - [ ] Fetch available models from remote via `GET /v1/models`.
 - [ ] Set preferred model per session.
 
-**F8: Remote File Browser
+### F6: Remote File Browser
 - [ ] Browse the files on the Hermes host.
 - [ ] Display file contents inline (first N lines, expandable).
+
+### F7: F-Droid Repository Integration
+- [ ] Release APKs to GitHub Releases with metadata suitable for ad-hoc F-Droid repository setup.
+- [ ] Provide `metadata.yml` or equivalent so users can point their device's F-Droid app at this repo URL for automated installations and updates.
+- [ ] Deterministic, reproducible builds (gradle-signing-plugin with detached key handling) to satisfy F-Droid build verification when the repo is eventually submitted to the official index.
 
 ---
 
@@ -50,12 +55,12 @@
 - Auth credentials + auth tokens stored in Android KeyStore (encrypted, not plaintext SharedPrefs).
 - Connection URLs and non-sensitive prefs in DataStore (typed persistence layer for configuration).
 
-**NF3: Platform Compatibility
+### NF3: Platform Compatibility
 - minSdk 26 (Android 8.0 Oreo) — covers ~95% of active devices.
 - targetSdk 35 (Android 15) — current stable API level.
 - Support phones and tablets (responsive layout, no fixed dimensions).
 
-**NF4: Offline Handling**
+### NF4: Offline Handling
 - Graceful offline screen with reconnect button.
 - Connection state persisted across orientation changes.
 - Message history cached locally for the current session.
@@ -79,11 +84,16 @@
 - All agent execution tools, filesystem, skills → run on the remote Hermes host.
 - Phone is a pure client / dumb terminal with its own UI stack.
 
-**T3: Build Tooling**
+### T3: Build Tooling
 - Gradle (Kotlin DSL).
 - Compose for all UI.
 - Hilt for dependency injection.
 - Coroutines + Flow for async/data streams.
+
+### T4: Distribution
+- GitHub Releases as the primary distribution channel.
+- APKs must include proper `metadata.yml` so users can add this repo as an ad-hoc F-Droid source on their device.
+- Deterministic builds via gradle-signing-plugin (detached key handling) for eventual official F-Droid index submission.
 
 ---
 
@@ -91,5 +101,4 @@
 - Offline agent execution or local LLM inference on device.
 - Push notifications (background sync is not in v1 scope).
 - Voice input/output.
-- F-Droid publishing is a Phase 6 deliverable (M3).
-- Track A WebView wrapper (deprecated — we're going with Option B natively).
+- Official F-Droid index submission (ad-hoc repo support is in scope; official indexing is later).
