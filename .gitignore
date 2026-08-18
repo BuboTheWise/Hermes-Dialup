@@ -32,3 +32,4 @@ capacitor.cordova.json
 secrets/
 .env
 .env.*
+.worktrees/
