@@ -1,8 +1,8 @@
-# Hermes-Dialup — Track B Work Plan (Native Android)
+# Hermes-Dialup — Work Plan (Native Android)
 
 **Status:** Draft v1.0
 **Date:** 2026-08-18
-**Depends on:** IDEA.md §8 Milestones, protocol inspection in progress via delegated agent
+**Depends on:** IDEA.md §8 Milestones, protocol inspection complete
 
 ---
 
@@ -11,12 +11,13 @@
 | Component | Status | Notes |
 |-----------|--------|-------|
 | IDEA.md (v2.0) | ✅ Done | Full spec: architecture, milestones, constraints, UI/UX reqs |
-| docs/ARCHITECTURE.md | ✅ Done | Track A/B rationale, resilience matrix |
-| docs/UPSTREAM.md | ⬜ Needs pin | Pinned commit not set yet |
-| docs/PROTOCOL.md | ⬜ Draft placeholder | Protocol inspection in progress — subagent exploring apps/shared + apps/desktop source |
+| docs/ARCHITECTURE.md | ✅ Done | Package structure, tech stack, data flows, retro palette |
+| docs/UPSTREAM.md | ✅ Done | Pinned to commit 979ca57a5 |
+| docs/PROTOCOL.md | ✅ Done | 28 HTTP routes observed from api_server.py source |
+| docs/REQUIREMENTS.md | ✅ Done | Functional + non-functional requirements |
 | scripts/extract-proto.sh | ⬜ Placeholder | Needs actual implementation |
 | scripts/check-compat.sh | ⬜ Placeholder | Depends on proto/ types |
-| proto/ | ⬜ Empty | Awaiting protocol data |
+| proto/ | ⬜ Empty | Awaiting Kotlin type generation |
 | app/ (Kotlin project) | ⬜ Empty dirs only | No Gradle build, no sources yet |
 | build.gradle.kts | ⬜ Missing | Root + app-level builds not created |
 | .gitignore | ✅ Done | Covers Gradle, IDE, Android, secrets, CAP |

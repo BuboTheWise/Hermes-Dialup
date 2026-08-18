@@ -6,18 +6,7 @@ A community-maintained Android client for [Hermes Agent](https://github.com/Nous
 
 ## Vision
 
-A phone that does what the desktop does: real-time agent conversations with streaming tool output, session management, file operations, skill browsing — all rendered as a native Android app, not a WebView of the desktop renderer. The app speaks the same gateway protocol as the Desktop client but owns all presentation.
-
-## Architecture
-
-Two development tracks, same gateway protocol:
-
-| Track | Approach | Purpose |
-|-------|----------|---------|
-| **A – WebView wrapper** (Capacitor) | Boots upstream Desktop renderer in Capacitor WebView | Fast path / MVP fallback. Proves the bridge pipeline works. Abandonable once Track B lands. |
-| **B – Native Android UI** (Kotlin/Compose) | Direct HTTP + WebSocket client, Jetpack Compose UI | The real product. Phone-optimized chat, sessions, skills, settings — designed for Android from scratch. |
-
-Key principle: **we observe the protocol, we don't depend on the renderer**. If upstream rewrites their React app, Track B is unaffected. Only wire-level changes matter.
+A phone that does what the desktop does: real-time agent conversations with streaming tool output, session management, file operations, skill browsing — all rendered as a native Android app. The app speaks the same gateway protocol as the Desktop client but owns all presentation. **Only wire-level protocol changes matter — upstream UI rewrites don't affect us.**
 
 ## Quick Start
 
@@ -46,14 +35,18 @@ Key principle: **we observe the protocol, we don't depend on the renderer**. If 
 
 ## Stack
 
-Kotlin · Jetpack Compose · OkHttp + Kotlinx WebSocket · Hilt · Android Keystore · MIT License
+Kotlin · Jetpack Compose · OkHttp + Kotlinx WebSocket · Hilt · Room · Android Keystore · MIT License
 
 ## Documentation
 
 - [IDEA.md](IDEA.md) — Full project specification (architecture, milestones, protocol contract)
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Track A/B rationale and design decisions
-- [docs/PROTOCOL.md](docs/PROTOCOL.md) — Observed API contract: endpoints, schemas, auth flows, message types
-- [docs/UPSTREAM.md](docs/UPSTREAM.md) — Pinned upstream commit, sync methodology, known divergences
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Package structure, tech stack, data flows, retro design palette
+- [docs/PROTOCOL.md](docs/PROTOCOL.md) — Observed API contract: 28 HTTP routes, JSON-RPC methods, auth flow
+- [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) — Functional + non-functional requirements
+- [docs/WORK_PLAN.md](docs/WORK_PLAN.md) — Phased work breakdown with estimates and milestones
+- [docs/UPSTREAM.md](docs/UPSTREAM.md) — Pinned upstream commit, sync methodology
+- [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) — Room ORM entities for offline cache
+- [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) — Unit/integration/E2E testing approach
 
 ## License
 

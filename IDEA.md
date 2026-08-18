@@ -33,25 +33,15 @@ Explicit non-goals (v1)
 
 ## 2. Architecture
 
-Dual-track design — both tracks speak to the same Hermes gateway:
+Native Android client — speaks to the Hermes gateway directly, no WebView wrapper.
 
-### Track A: WebView Renderer Wrapper (fast path / MVP fallback)
-Layer                | Source                  | Ownership           | Notes
----------------------|-------------------------|---------------------|------
-Protocol             | apps/shared (upstream)  | Upstream            | HTTP + JSON-RPC/WebSocket via bridge
-UI Renderer          | apps/desktop/src        | Upstream (WebViews) | Boots the actual Desktop React renderer in Capacitor WebView
-Bridge               | New TypeScript code     | Downstream          | Implements window.hermesDesktop preload contract
-
-Purpose: Proves the bridge/connection pipeline works. Gives something usable on day one that actually renders the real Hermes UI. Abandonable once Track B is functional.
-
-### Track B: Native Android UI (primary goal)
 Layer                | Source                  | Ownership           | Notes
 ---------------------|-------------------------|---------------------|------
 Protocol Client      | Extracted from upstream | Downstream          | Direct HTTP + WebSocket client in Kotlin, speaks the same API as apps/shared
 Native UI            | Jetpack Compose         | Downstream          | Phone-optimized chat, sessions, skills, settings, file browser
 Network              | OkHttp + Kotlinx WebSocket | Downstream        | Connection management, auth, streaming, reconnection
 
-Purpose: The real product. Native UI that does everything the desktop does but looks and behaves like an Android app designed for a phone from the start.
+Purpose: A native Android app that does everything the desktop does — real-time agent conversations with streamed tool output, session management, file operations — designed for small screens from the start. No renderer dependency means upstream UI changes are irrelevant to us.
 
 ### Resilience model (critical)
 
@@ -92,12 +82,7 @@ hermes-dialup/
 │   │   └── repository.kt      # Session manager, connection config store
 │   └── di/                     # Hilt dependency injection modules
 │
-├── renderer-wrapper/            # Capacitor project for Track A (optional)
-│   ├── bridge/                 # TypeScript window.hermesDesktop bridge
-│   │   ├── hermes-desktop-bridge.ts
-│   │   └── mobile-platform.ts
-│   ├── android/                # Capacitor Android project
-│   └── web/                    # Vite build of upstream desktop renderer
+
 │
 ├── scripts/
 │   ├── extract-proto.sh        # Pull protocol types from upstream commit
@@ -222,19 +207,14 @@ Do not:
 
 ## 7. Technical Requirements
 
-Stack (Track B — primary):
+Stack:
 - Kotlin / Jetpack Compose (no XML layouts)
 - OkHttp for HTTP + WebSocket
 - Kotlinx.coroutines for async operations
 - Hilt for dependency injection
-- DataStore/EncryptedSharedPref for credential storage (Android Keystore-backed)
+- DataStore/Room for credentials (Keystore-backed) + offline cache
 - Target Android 8.0+ (API 26+)
 - arm64-v8a primary; x86_64 for emulator
-
-Stack (Track A — optional, fast path):
-- Capacitor 7+
-- TypeScript bridge
-- Upstream Vite build
 
 Networking:
 - Full HTTP + WSS support for remote gateways
@@ -270,12 +250,7 @@ M0 – Skeleton & protocol observation (1–2 weeks)
 - Empty Compose app that builds and runs on emulator with Gradle run
 - docs/PROTOCOL.md drafted with observed endpoints
 
-M0b – Track A WebView fallback (parallel, optional)
-- Capacitor project boots Desktop renderer in WebView
-- Empty bridge that satisfies type checks
-- Proves the connection pipeline works before Track B is complete
-
-M1 – Connection + Chat (core value, Track B)
+M1 – Connection + Chat (core value)
 - Full remote gateway connection flow
 - Working chat with streaming agent responses and tool call cards
 - Session list and switching
@@ -307,8 +282,12 @@ Later:
 
 - README.md — what it is, how to build, relationship to upstream, connection guidance
 - docs/UPSTREAM.md — current pin, sync methodology, known divergences
-- docs/PROTOCOL.md — observed API contract: endpoints, schemas, auth flows, message types
-- docs/ARCHITECTURE.md — this specification summarized with Track A/B rationale
+- docs/PROTOCOL.md — observed API contract: 28 HTTP routes, JSON-RPC methods, auth flow
+- docs/ARCHITECTURE.md — package structure, tech stack, data flows, retro design palette
+- docs/REQUIREMENTS.md — functional + non-functional requirements
+- docs/WORK_PLAN.md — phased work breakdown with T-shirt estimates and milestones
+- docs/DATABASE_SCHEMA.md — Room ORM entities for offline cache
+- docs/TESTING_STRATEGY.md — unit/integration/E2E testing approach
 - CHANGELOG.md
 
 ---
@@ -316,9 +295,9 @@ Later:
 ## 10. Constraints & Philosophy
 
 - **Protocol is our coupling point, not the UI.** Upstream can rewrite their React app and we're unaffected. Only wire-level changes matter.
-- **Observation over dependency.** We reverse-engineer the HTTP/WebSocket API, don't import TypeScript source. This is more resilient because protocols stabilize faster than internal module APIs.
+- **Observation over dependency.** We reverse-engineer the HTTP/WebSocket API, don't import TypeScript source. Protocols stabilize faster than internal module APIs.
 - **Remote-first with Tailscale as the default network.** Keeps APK small (no Python runtime), simplifies trust model, F-Droid compatible.
-- **Native UI from the start.** No WebView crutch for the primary path. Track A exists as a fast validation that our connection code works.
+- **Native UI from the start.** No WebView crutch — we build Jetpack Compose screens that talk directly to the gateway protocol.
 - **Phone-optimized, not desktop-porting.** Small-screen patterns: single pane, bottom sheets, FABs, swipe actions, haptic feedback on tool completion.
 - **Community project, no official status branding.**
 
@@ -327,15 +306,15 @@ Later:
 ## 11. Implementation Instruction for the Agent
 
 Start by:
-1. Creating the repo structure and Gradle build (no submodule)
+1. Creating the repo structure and Gradle build
 2. Implementing `scripts/extract-proto.sh` to observe upstream protocol from a pinned commit
-3. Building empty Kotlin proto types from observed API surface
+3. Building Kotlin proto types from observed API surface (28 HTTP routes + JSON-RPC methods)
 4. Scaffolding Jetpack Compose screens with navigation
 5. Implementing OkHttp + WebSocket network layer that connects to remote Hermes gateway
 6. Making chat streaming work end-to-end: send message → stream response → render tool calls inline
-7. Adding session management and connection persistence
+7. Adding session management, offline cache (Room), and connection persistence
 
-All subsequent work preserves the protocol-over-dependency model. We never import upstream TypeScript; we only observe what flows over the wire.
+All work preserves the protocol-over-dependency model. We never import upstream TypeScript; we only observe what flows over the wire.
 
 Prioritize correctness of the remote protocol and native UX quality over feature completeness or Desktop visual parity. The app should feel like an Android app that happens to talk to Hermes, not a browser in a phone.
 
