@@ -4,6 +4,12 @@ A community-maintained Android client for [Hermes Agent](https://github.com/Nous
 
 **This is NOT an official Nous Research project.**
 
+## Current State (2026-11-23)
+
+The project has substantial design documentation but is **not yet ready for atomic task decomposition**.
+
+Key open questions remain (see [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md)). Decomposition will be more effective once these are resolved.
+
 ## Vision
 
 A phone that does what the desktop does: real-time agent conversations with streaming tool output, session management, file operations, skill browsing — all rendered as a native Android app. The app speaks the same gateway protocol as the Desktop client but owns all presentation. **Only wire-level protocol changes matter — upstream UI rewrites don't affect us.**
@@ -39,14 +45,12 @@ Kotlin · Jetpack Compose · OkHttp + Kotlinx WebSocket · Hilt · Room · Andro
 
 ## Documentation
 
-- [IDEA.md](IDEA.md) — Full project specification (architecture, milestones, protocol contract)
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Package structure, tech stack, data flows, retro design palette
-- [docs/PROTOCOL.md](docs/PROTOCOL.md) — Observed API contract: 28 HTTP routes, JSON-RPC methods, auth flow
+- [IDEA.md](IDEA.md) — Full project specification
+- [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) — Key decisions needed before decomposition
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Package structure and tech stack
+- [docs/PROTOCOL.md](docs/PROTOCOL.md) — Observed API contract
 - [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) — Functional + non-functional requirements
-- [docs/WORK_PLAN.md](docs/WORK_PLAN.md) — Phased work breakdown with estimates and milestones
-- [docs/UPSTREAM.md](docs/UPSTREAM.md) — Pinned upstream commit, sync methodology
-- [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) — Room ORM entities for offline cache
-- [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) — Unit/integration/E2E testing approach
+- [docs/WORK_PLAN.md](docs/WORK_PLAN.md) — Current phased work breakdown
 
 ## License
 
