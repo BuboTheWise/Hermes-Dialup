@@ -2,7 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.devtools.ksp")
-    id("com.google.dagger.hilt.android") version "2.51.1"
+    id("com.google.dagger.hilt.android")
 }
 
 android {
@@ -87,9 +87,9 @@ dependencies {
             if (requested.name.contains("kotlin-stdlib")) {
                 useVersion("1.9.23")
             }
-            // Hilt 2.51 processor is compiled against javapoet 1.12 (canonicalName());
-            // dagger-compiler 2.51 pulls 1.13 which removed it -> NoSuchMethodError
-            // in hiltAggregateDeps. Pin to 1.12.0.
+            // KSP/app classpath: Hilt 2.51's hilt-processor expects a javapoet
+            // that still has ClassName.canonicalName() (added in 1.12).
+            // 1.12.0/1.13.0 both provide it; pin 1.12.0.
             if (requested.group == "com.squareup" && requested.name == "javapoet") {
                 useVersion("1.12.0")
             }

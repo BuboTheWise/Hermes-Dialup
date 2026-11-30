@@ -33,3 +33,7 @@ secrets/
 .env
 .env.*
 .worktrees/
+
+# B1: local build scratch + nested keys repo
+build-*.log
+hermes-dialup-keys/
