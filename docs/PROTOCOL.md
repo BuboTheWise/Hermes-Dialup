@@ -9,7 +9,7 @@ This document records the HTTP + WebSocket API contract observed from the Hermes
 ## Authentication
 
 ### Token-Based Auth
-The Android client connects to a Hermes instance behind Tailscale (trusted network). The auth model is **token-based**:
+The Android client connects to a Hermes instance on a trusted private network. The auth model is **token-based**:
 ```
 X-Hermes-Session-Key: <session-token>  # HTTP header for session continuity
 Authorization: Bearer <api-token>       # Optional; used by some endpoints)
@@ -19,7 +19,7 @@ The WebSocket connection URL includes a query token:
 ```
 ws://<gateway-host>:<port>/api/ws?token=<session-ticket>
 ```
-Single-use tickets are issued via the HTTP auth flow for OAuth-gated connections. For Tailscale (local) connections, a session profile or key parameter works.
+Single-use tickets are issued via the HTTP auth flow for OAuth-gated connections. For local private network connections, a session profile or key parameter works.
 
 ---
 

@@ -88,7 +88,7 @@ Session management, model querying, message fetching. Full route table in PROTOC
 JSON-RPC 2.0 protocol over WebSocket:
 - Client sends requests with methods like `"prompt.submit"` to submit messages
 - Server streams events: `message.start`, `message.delta`, `tool.start`, `tool.complete`
-- Auth via single-use ticket obtained from `/api/ws-ticket` endpoint or Tailscale (local) profile token
+- Auth via single-use ticket obtained from `/api/ws-ticket` endpoint or private mesh token
 
 **Critical JSON-RPC Methods:**
 
@@ -118,10 +118,10 @@ JSON-RPC 2.0 protocol over WebSocket:
 └──────────┘                  └───────────────┘
 ```
 
-### Tailscale (local) auth model:
-1. Connect HTTPS to `<server>.<tailnet-domain>:<port>/api/...` via tailnet DNS.
-2. API key from `API_SERVER_KEY` config value (`Authorization: Bearer <key>`) in HTTP requests.)
-3. WS token issued single-use ticket for the WebSocket connection.
+### Private mesh (local) auth model:
+1. Connect HTTPS to `<gateway-host>:<port>/api/...` via private network DNS.
+2. API key from `API_SERVER_KEY` config value (`Authorization: Bearer ***` in HTTP requests.)
+3. WS token issued as single-use ticket for the WebSocket connection.
 
 ---
 
@@ -178,7 +178,7 @@ Compose re-renders with new content
 | Concern | Mitigation |
 |---------|-----------|
 | API key storage | Android KeyStore (encrypted), never in SharedPreferences |
-| Connection URLs | Stored securely, Tailscale-first |
+| Connection URLs | Stored securely, encrypted |
 | Message content | Local Room DB with user-controlled retention |
 | Tool call output sanitization | Sanitized/whitelist before rendering |
 | XSS via agent responses | Compose auto-escapes — no HTML injection risk (unlike Track A WebView) |

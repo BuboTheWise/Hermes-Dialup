@@ -1,6 +1,6 @@
 # Hermes Dialup
 
-A community-maintained Android client for [Hermes Agent](https://github.com/NousResearch/hermes-agent). Connects to a remote Hermes backend over a private network (Tailscale recommended) and provides full agent functionality through a native Jetpack Compose UI designed for phones.
+A community-maintained Android client for [Hermes Agent](https://github.com/NousResearch/hermes-agent). Connects to a remote Hermes backend over a private network and provides full agent functionality through a native Jetpack Compose UI designed for phones.
 
 **This is NOT an official Nous Research project.**
 
@@ -30,7 +30,7 @@ A phone that does what the desktop does: real-time agent conversations with stre
 ## Connection
 
 1. Run `hermes serve` on your server
-2. Connect phone and server over Tailscale (or equivalent private network)
+2. Connect phone and server over a private network
 3. First-run wizard: point the app at your server's MagicDNS name or IP
 
 ## Building & Distribution

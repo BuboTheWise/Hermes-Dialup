@@ -9,7 +9,7 @@
 
 ### F1: Remote Connection Management
 - [ ] Connect to remote Hermes gateway over HTTP/WebSocket with auth credentials.
-- [ ] Tailscale MagicDNS resolution (primary). IP fallback support.
+- [ ] Private network connection (MagicDNS or IP). IP fallback support.
 - [ ] Validate connection via `/api/status` health endpoint.
 - [ ] Reconnect on network disruption with exponential backoff and visual feedback.
 

@@ -24,7 +24,7 @@
 
 ## Non-Functional (Resolved)
 - Target APK size: Under 30 MB.
-- First-token latency target: Within 2–3 seconds on a stable Tailscale connection.
+- First-token latency target: Within 2–3 seconds on a stable private network connection.
 
 ## Remaining Open Items
 - Exact list of remote connect features that must be supported in v1 (chat + tool cards + sessions is assumed; file browser and terminal are likely but not confirmed).

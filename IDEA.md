@@ -15,7 +15,7 @@ Vision
 A phone that does what the desktop does: real-time agent conversations with streaming tool output, session management, file operations, workflow orchestration — all through a native Android UI designed for small screens, not a squished desktop renderer. The protocol is shared; the presentation is entirely ours.
 
 Success criteria
-- Can connect to any existing remote Hermes backend, with Tailscale (or equivalent private mesh/VPN) as the primary and recommended connection method.
+- Can connect to any existing remote Hermes backend, with private mesh/VPN as the primary and recommended connection method.
 - Full agent conversations work end-to-end: send messages, receive streamed responses including tool calls, file reads/writes visible in-context, terminal output rendered as collapsible cards.
 - Session list, switching, creation — all native components.
 - Skill browsing and settings screens designed for mobile, not ported from desktop.
@@ -54,7 +54,7 @@ Key principle: **We observe the protocol, we don't depend on the renderer.** If 
 ### Runtime model (v1)
 - Phone is a pure client.
 - All agent execution, tools, filesystem, terminal, memory, skills run on the remote Hermes host.
-- Connection expected over Tailscale (MagicDNS name or Tailscale IP) or another private network.
+- Connection expected over private network or another private network.
 - First-run flow: "Connect to existing Hermes" — no local install option in v1.
 
 ---
@@ -173,7 +173,7 @@ Native UI requirements:
 - Jetpack Compose throughout — no WebView for core chat flow
 - Material Design 3 with dark/light theme support
 - Connection status visible in a persistent header or FAB (connected/disconnecting/error)
-- First-run "Connect to Hermes" wizard as the primary onboarding flow, Tailscale-address defaults
+- First-run "Connect to Hermes" wizard as the primary onboarding flow, with private network address defaults
 - Hardware back button navigates in-app stack correctly
 
 Chat screen:
@@ -218,7 +218,7 @@ Stack:
 
 Networking:
 - Full HTTP + WSS support for remote gateways
-- Primary expected path is Tailscale but must work over any private network or reverse proxy
+- Primary expected path is a private network but must work over any private network or reverse proxy
 - WebSocket close codes and reconnection handling (exponential backoff, visible status)
 - Clear user-facing messaging when the network is unreachable
 
@@ -237,7 +237,7 @@ Build & distribution:
 Testing:
 - Unit tests for network layer (mock server)
 - Unit tests for streaming message parser
-- Manual test checklist: connect over Tailscale, chat streaming, tool calls visible, session switch, reconnect after network loss, auth flows, theme switch, back navigation
+- Manual test checklist: connect over private network, chat streaming, tool calls visible, session switch, reconnect after network loss, auth flows, theme switch, back navigation
 
 ---
 
@@ -296,7 +296,7 @@ Later:
 
 - **Protocol is our coupling point, not the UI.** Upstream can rewrite their React app and we're unaffected. Only wire-level changes matter.
 - **Observation over dependency.** We reverse-engineer the HTTP/WebSocket API, don't import TypeScript source. Protocols stabilize faster than internal module APIs.
-- **Remote-first with Tailscale as the default network.** Keeps APK small (no Python runtime), simplifies trust model, F-Droid compatible.
+- **Remote-first with private network as the default network.** Keeps APK small (no Python runtime), simplifies trust model, F-Droid compatible.
 - **Native UI from the start.** No WebView crutch — we build Jetpack Compose screens that talk directly to the gateway protocol.
 - **Phone-optimized, not desktop-porting.** Small-screen patterns: single pane, bottom sheets, FABs, swipe actions, haptic feedback on tool completion.
 - **Community project, no official status branding.**

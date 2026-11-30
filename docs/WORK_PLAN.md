@@ -41,7 +41,7 @@
 - **Task Bubo:** Run `hermes kanban` to create task → identify current upstream commit hash from the local hermes-agent checkout → update docs/UPSTREAM.md
 
 ### 1.3 Generate Proto Types (Skeleton)
-- **Task cthugha:** Create minimal Kotlin data classes in proto/ that match the observed protocol:
+- **Task Implementer:** Create minimal Kotlin data classes in proto/ that match the observed protocol:
   - `proto/messaging.kt` — JSON-RPC message types, envelope struct
   - `proto/sessions.kt` — Session list/create/switch response schemas
   - `proto/gateway.kt` — Connection config and status types
@@ -61,7 +61,7 @@
 **Goal:** Buildable Gradle project that runs on device/emulator, shows a shell Compose UI.
 
 ### 2.1 Project Structure
-- **Task cthugha:**
+- **Task Implementer:**
   - Root `build.gradle.kts` with Kotlin DSL, compose compiler plugin, dependencies
   - App-level `app/build.gradle.kts` with:
     - minSdk 26, targetSdk 35
@@ -69,18 +69,18 @@
     - OkHttp + Kotlinx WebSocket
     - Hilt DI
     - DataStore for prefs
-  - AndroidManifest.xml with network permission, no internet restriction (Tailscale only)
+  - AndroidManifest.xml with network permission, no internet restriction (private network only)
   - `MainActivity` with empty NavHost
 
 ### 2.2 Basic Navigation Shell
-- **Task cthugha:** Compose screens with nav graph:
+- **Task Implementer:** Compose screens with nav graph:
   1. **ConnectScreen** — URL input, auth fields, connect button (first-run wizard)
   2. **SessionsScreen** — Empty list + FAB for new session
   3. **ChatScreen** — Placeholder message list + input bar
   4. **SettingsScreen** — Connection config display
 
 ### 2.3 Dependency Injection Setup
-- **Task cthugha:** Hilt modules for:
+- **Task Implementer:** Hilt modules for:
   - OkHttp client (with connection timeout, keep-alive)
   - Shared preferences / DataStore repository
 
@@ -91,28 +91,28 @@
 **Goal:** Working HTTP + WebSocket connection to remote Hermes gateway.
 
 ### 3.1 Connection Manager
-- **Task cthugha:** `network/gateway.kt`
+- **Task Implementer:** `network/gateway.kt`
   - Connect to remote URL with auth
   - Validate connection via `/api/status` or equivalent health endpoint
   - Connection state enum: `CONNECTED`, `DISCONNECTING`, `ERROR`, `OFFLINE`
   - State flow exposed to UI
 
 ### 3.2 HTTP Client
-- **Task cthugha:** REST calls via OkHttp for:
+- **Task Implementer:** REST calls via OkHttp for:
   - Session list → `GET /api/sessions` (observed endpoint)
   - Session create → `POST /api/sessions`
   - Session switch → context change in WS
   - Model listing/capabilities
 
 ### 3.3 WebSocket Client
-- **Task cthugha:** Kotlinx WebSocket for streaming:
+- **Task Implementer:** Kotlinx WebSocket for streaming:
     - Connect with auth token from config
   - Subscribe to agent event events: `message.start`, `message.delta`, `message.interim`, `message.complete`, `thinking.delta`, `reasoning.delta`, `tool.start`, `tool.progress`, `tool.complete`
   - Reconnection logic with exponential backoff
   - Send user messages via proper JSON-RPC method
 
 ### 3.4 Credential Storage
-- **Task cthugha:** Encrypted storage via:
+- **Task Implementer:** Encrypted storage via:
   - Android Keystore for tokens (not SharedPrefs plaintext)
   - DataStore for non-sensitive prefs (theme, URL)
 
@@ -123,13 +123,13 @@
 **Goal:** End-to-end chat with streaming responses and inline tool calls.
 
 ### 4.1 Message Model
-- **Task cthugha:** Compose data classes:
+- **Task Implementer:** Compose data classes:
   - `ChatMessage` — user/agent messages, role, timestamp
   - `ToolCallCard` — name, params (truncated), output (expandable), state
   - `StreamingState` — agent is thinking/waiting/responding
 
 ### 4.2 Chat ViewModel
-- **Task cthugha:**
+- **Task Implementer:**
   - State holder for current session messages
   - Handles WS events → appends to message list, updates streaming state
   - Send user input over WS connection (JSON-RPC method)
@@ -142,7 +142,7 @@
   - `StreamingDots` — Animated "thinking" indicator
 
 ### 4.4 Session List UI
-- **Task cthugha:**
+- **Task Implementer:**
   - Fetch session list on-connect
   - Swipe-to-archive/delete on long press
   - FAB for new session
@@ -154,19 +154,19 @@
 **Goal:** Settings screens, model picker, file browser, theme support.
 
 ### 5.1 Model Picker
-- **Task cthugha:**
+- **Task Implementer:**
   - Pull capabilities from remote server via HTTP endpoint
   - Display available models in a list/dropdown
   - Set preferred model for current session
 
 ### 5.2 Remote File Browser
-- **Task cthugha:** Tree view of files on the Hermes host:
+- **Task Implementer:** Tree view of files on the Hermes host:
    - Directory tree (collapsible)
    - File read → inline display (first N lines, expandable)
    - File write → inline editor dialog
 
 ### 5.3 Error States & Edge Cases
-- **Task cthugha:**
+- **Task Implementer:**
    - Offline screen with reconnect button
    - Authentication error screens with retry
    - Session load failure handling
@@ -180,7 +180,7 @@
 **Goal:** Package APK, CI compatibility checks, documentation.
 
 ### 6.1 Build & Sign
-- **Task cthugha:** release.sh implementation:
+- **Task Implementer:** release.sh implementation:
   - Gradle assembleRelease with signing config
   - Keystore generation instructions in docs
   - F-Droid metadata template
@@ -193,7 +193,7 @@
 
 ### 6.3 Testing Checklist
 - Manual test scenarios documented in README:
-  - Connect over Tailscale (MagicDNS and IP)
+  - Connect over private network (MagicDNS and IP)
   - Chat streaming works end-to-end
   - Tool calls visible inline
   - Session switching persists
@@ -205,7 +205,7 @@
 
 ## Estimated Effort by Phase
 
-| Phase | Tasks for Bubo | Tasks for cthugha | Est Duration |
+| Phase | Tasks for Bubo | Tasks for Implementer | Est Duration |
 |-------|---------------|-------------------|--------------|
 | P1: Protocol & Docs | 2 (pin upstream, run checks) | 2 (proto types, extract-proto.sh script) | ~2-3 days |
 | P2: Android Skeleton | 1 (push skeleton to GitHub) | 2 (gradle + compose shell, nav graph, DI) | ~2-3 days |
@@ -219,7 +219,7 @@
 
 ## Kanban Board Setup
 
-Board will be created under the Hermes-Dialup project. Each phase maps to a column: Backlog → Ready → Running → Done. Tasks are assigned by profile capability (Bubo = GitHub, cthugha = code).
+Board will be created under the Hermes-Dialup project. Each phase maps to a column: Backlog → Ready → Running → Done. Tasks are assigned by profile capability (Bubo = GitHub, Implementer = code).
 
 ## Next Steps
 
