@@ -119,7 +119,7 @@ JSON-RPC 2.0 protocol over WebSocket:
 ```
 
 ### Tailscale (local) auth model:
-1. Connect HTTPS to `<bubo>.headscale.internal:<port>/api/...` via Tailscale DNS.
+1. Connect HTTPS to `<server>.<tailnet-domain>:<port>/api/...` via tailnet DNS.
 2. API key from `API_SERVER_KEY` config value (`Authorization: Bearer <key>`) in HTTP requests.)
 3. WS token issued single-use ticket for the WebSocket connection.
 

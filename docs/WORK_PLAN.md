@@ -38,7 +38,7 @@
 - **Deliverable:** docs/PROTOCOL.md filled with actual endpoint data
 
 ### 1.2 Pin Upstream Commit
-- **Task Bubo:** Run `hermes kanban` to create task → identify current upstream commit hash from `/home/stefan/.hermes/hermes-agent/.git` → update docs/UPSTREAM.md
+- **Task Bubo:** Run `hermes kanban` to create task → identify current upstream commit hash from the local hermes-agent checkout → update docs/UPSTREAM.md
 
 ### 1.3 Generate Proto Types (Skeleton)
 - **Task cthugha:** Create minimal Kotlin data classes in proto/ that match the observed protocol:
