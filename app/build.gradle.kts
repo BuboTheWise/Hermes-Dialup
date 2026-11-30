@@ -21,7 +21,7 @@ android {
     }
 
     signingConfigs {
-        release {
+        create("release") {
             storeFile = file(System.getenv("DIALUP_KEYSTORE") ?: "keystore/release.keystore")
             storePassword = System.getenv("DIALUP_STORE_PW")
             keyAlias = System.getenv("DIALUP_KEY_ALIAS") ?: "dialup"
@@ -32,7 +32,7 @@ android {
     buildTypes {
         debug {}
         release {
-            signingConfig = signingConfigs.release
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
