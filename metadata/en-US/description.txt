@@ -1,0 +1,3 @@
+# Hermes Dialup
+
+Chat with your Hermes Agent from Android. Connect to a remote Hermes backend over your private network and access full agent capabilities through a native Jetpack Compose interface designed specifically for mobile devices. This FOSS-only application provides real-time conversations with streaming tool output, session management, and file operations — bringing the power of Hermes Agent to your phone without Google Play Services or proprietary dependencies.
