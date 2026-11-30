@@ -14,6 +14,7 @@ android {
     }
 
     defaultConfig {
+        applicationId = "io.hermes.dialup"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
@@ -85,6 +86,12 @@ dependencies {
         resolutionStrategy.eachDependency {
             if (requested.name.contains("kotlin-stdlib")) {
                 useVersion("1.9.23")
+            }
+            // Hilt 2.51 processor is compiled against javapoet 1.12 (canonicalName());
+            // dagger-compiler 2.51 pulls 1.13 which removed it -> NoSuchMethodError
+            // in hiltAggregateDeps. Pin to 1.12.0.
+            if (requested.group == "com.squareup" && requested.name == "javapoet") {
+                useVersion("1.12.0")
             }
         }
     }
