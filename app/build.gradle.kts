@@ -20,9 +20,20 @@ android {
         versionName = "0.1.0-poc"
     }
 
+    signingConfigs {
+        release {
+            storeFile = file(System.getenv("DIALUP_KEYSTORE") ?: "keystore/release.keystore")
+            storePassword = System.getenv("DIALUP_STORE_PW")
+            keyAlias = System.getenv("DIALUP_KEY_ALIAS") ?: "dialup"
+            keyPassword = System.getenv("DIALUP_KEY_PW")
+        }
+    }
+
     buildTypes {
         debug {}
-        release {}
+        release {
+            signingConfig = signingConfigs.release
+        }
     }
 
     compileOptions {
