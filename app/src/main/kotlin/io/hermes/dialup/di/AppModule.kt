@@ -6,8 +6,11 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import io.hermes.dialup.data.config.GatewayConfigRepository
 import io.hermes.dialup.state.ConnectionStore
-import io.hermes.dialup.state.StubConnectionStore
+import io.hermes.dialup.state.GatewayConnectionStore
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 /**
@@ -26,13 +29,29 @@ object AppModule {
     @Provides
     @Singleton
     fun provideNavHostController(controller: NavHostController): NavHostController = controller
+
+    /**
+     * OkHttp client configured with a short connect timeout (the gateway
+     * is on the local loopback — 5 s is plenty).
+     */
+    @Provides
+    @Singleton
+    fun provideOkHttpClient(): OkHttpClient {
+        return OkHttpClient.Builder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .build()
+    }
 }
 
+/**
+ * B2 binding: wire the real gateway connection store (replaces StubConnectionStore from B1).
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class ConnectionModule {
 
     @Binds
     @Singleton
-    abstract fun bindConnectionStore(impl: StubConnectionStore): ConnectionStore
+    abstract fun bindConnectionStore(impl: GatewayConnectionStore): ConnectionStore
 }

@@ -101,7 +101,7 @@ fun AppNavHost() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Route.CONNECT) {
-                ConnectScreen(connection = connection)
+                ConnectScreen(navController = navController)
             }
             composable(Route.SESSIONS) {
                 SessionsScreen(connection = connection)
