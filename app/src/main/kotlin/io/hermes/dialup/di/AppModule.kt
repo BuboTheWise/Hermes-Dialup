@@ -1,12 +1,13 @@
 package io.hermes.dialup.di
 
 import androidx.navigation.NavHostController
-import dagger.Binds
 import dagger.Module
 import dagger.Provides
+import dagger.Binds
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import io.hermes.dialup.data.config.GatewayConfigRepository
+import io.hermes.dialup.data.net.GatewayClient
+import io.hermes.dialup.data.net.TicketClient
 import io.hermes.dialup.state.ConnectionStore
 import io.hermes.dialup.state.GatewayConnectionStore
 import okhttp3.OkHttpClient
@@ -41,6 +42,24 @@ object AppModule {
             .connectTimeout(5, TimeUnit.SECONDS)
             .readTimeout(10, TimeUnit.SECONDS)
             .build()
+    }
+
+    /**
+     * Wire the GatewayClient for use by GatewayRepository and other components.
+     */
+    @Provides
+    @Singleton
+    fun provideGatewayClient(okHttpClient: OkHttpClient): GatewayClient {
+        return GatewayClient(okHttpClient)
+    }
+
+    /**
+     * Wire the TicketClient for use by GatewayRepository.
+     */
+    @Provides
+    @Singleton
+    fun provideTicketClient(okHttpClient: OkHttpClient): TicketClient {
+        return TicketClient(okHttpClient)
     }
 }
 

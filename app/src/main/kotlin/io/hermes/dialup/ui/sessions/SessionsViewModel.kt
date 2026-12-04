@@ -3,7 +3,9 @@ package io.hermes.dialup.ui.sessions
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.hermes.dialup.data.model.ChatEvent
 import io.hermes.dialup.data.model.Session
+import io.hermes.dialup.data.net.GatewayRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +18,7 @@ import javax.inject.Inject
 data class SessionsUiState(
     val sessions: List<Session> = emptyList(),
     val loading: Boolean = false,
-    val error: String? = null
+    val errorMessage: String? = null
 )
 
 /**
@@ -28,59 +30,60 @@ class SessionsViewModel @Inject constructor(
     private val repository: GatewayRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(SessionsUiState())
-    val uiState: StateFlow<SessionsUiState> = _uiState.asStateFlow()
+    private val _state = MutableStateFlow(SessionsUiState())
+    val state: StateFlow<SessionsUiState> = _state.asStateFlow()
 
-    /**
-     * Load all sessions from the gateway.
-     */
-    fun load() {
+    init {
         viewModelScope.launch {
-            _uiState.value = SessionsUiState(loading = true)
-            repository.listSessions()
-                .onSuccess { sessions ->
-                    _uiState.value = SessionsUiState(sessions = sessions)
+            repository.chatEvents.collect { event ->
+                when (event) {
+                    is ChatEvent.MessageStart -> {
+                        // Already handled by parent, just update loading state
+                    }
+                    is ChatEvent.Delta -> {
+                        // Streaming content - append to last assistant message
+                    }
+                    is ChatEvent.Complete -> {
+                        // Streaming complete
+                    }
+                    is ChatEvent.Thinking -> {
+                        // Thinking text - can be rendered separately
+                    }
+                    is ChatEvent.SessionInfo -> {
+                        // Session info event
+                    }
+                    else -> {}
                 }
-                .onFailure { e ->
-                    println("[SessionsViewModel] Failed to load sessions: ${e.message}")
-                    _uiState.value = SessionsUiState(
-                        sessions = emptyList(),
-                        error = e.message ?: "Unknown error"
-                    )
-                }
+            }
         }
     }
 
-    /**
-     * Create a new session.
-     */
-    fun createNew() {
+    fun loadSessions() {
         viewModelScope.launch {
-            _uiState.value = SessionsUiState(loading = true)
-            repository.createSession()
-                .onSuccess { newSession ->
-                    println("[SessionsViewModel] New session created: ${newSession.id}")
-                    // Insert at the beginning of the list
-                    _uiState.value = SessionsUiState(
-                        sessions = newSession ::sessions,
+            repository.loadSessions().fold(
+                onSuccess = { sessions ->
+                    _state.value = _state.value.copy(sessions = sessions, loading = false)
+                },
+                onFailure = { t: Throwable ->
+                    _state.value = _state.value.copy(errorMessage = t.message ?: "Unknown error")
+                }
+            )
+        }
+    }
+
+    fun createSession(name: String) {
+        viewModelScope.launch {
+            repository.createSession(name).fold(
+                onSuccess = { session: Session ->
+                    _state.value = _state.value.copy(
+                        sessions = _state.value.sessions + session,
                         loading = false
                     )
-                    // Navigate to the new session would happen via navigation callback
+                },
+                onFailure = { t: Throwable ->
+                    _state.value = _state.value.copy(errorMessage = t.message ?: "Unknown error")
                 }
-                .onFailure { e ->
-                    println("[SessionsViewModel] Failed to create session: ${e.message}")
-                    _uiState.value = SessionsUiState(
-                        sessions = _uiState.value.sessions,
-                        error = e.message ?: "Failed to create session"
-                    )
-                }
+            )
         }
-    }
-
-    /**
-     * Pull-to-refresh action.
-     */
-    fun onRefresh() {
-        load()
     }
 }

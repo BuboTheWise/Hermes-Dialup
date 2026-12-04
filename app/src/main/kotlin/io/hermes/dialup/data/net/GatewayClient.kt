@@ -1,8 +1,12 @@
 package io.hermes.dialup.data.net
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildClassSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.*
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okhttp3.Request.Builder
@@ -50,7 +54,7 @@ class GatewayClient(private val okHttpClient: okhttp3.OkHttpClient) {
                 isConnected = true
                 callbacks.forEach { it.onOpen() }
                 
-                webSocket.send(heartbeatRequest(java.util.UUID.randomUUID().toString()))
+                webSocket.send(buildHeartbeatJson(java.util.UUID.randomUUID().toString()))
             }
             
             override fun onMessage(webSocket: WebSocket, text: String) {
@@ -63,16 +67,33 @@ class GatewayClient(private val okHttpClient: okhttp3.OkHttpClient) {
                             callbacks.forEach { it.onResponse(id, jsonElement) }
                         } else if (jsonElement.containsKey("method")) {
                             // Server-pushed event (no ID)
-                            callbacks.forEach { onEvent -> 
-                                try {
-                                    val method = jsonElement.getString("method") ?: ""
-                                    val paramsJson = jsonElement.getOrNull("params")?.toString() ?: "null"
-                                    it.onEvent(method, Json.parseToJsonElement(paramsJson))
-                                } catch (e: Exception) {
-                                    // Handle parsing errors gracefully
+                            val method = jsonElement["method"]?.jsonPrimitive?.content ?: ""
+                            val paramsJson = jsonElement["params"] ?: JsonNull
+                            callbacks.forEach { it.onEvent(method, paramsJson) }
+                        } else {
+                            // JSON-RPC response with result/error
+                            val result = jsonElement["result"]?.jsonPrimitive?.content ?: ""
+                            if (result.isNotEmpty()) {
+                                callbacks.forEach { 
+                                    it.onResponse(
+                                        jsonElement["id"]?.jsonPrimitive?.content ?: "", 
+                                        jsonElement["result"] ?: JsonNull
+                                    ) 
                                 }
                             }
                         }
+                    }
+                    is JsonPrimitive -> {
+                        // Primitives handled in onEvent handler
+                        callbacks.forEach { it.onResponse("", jsonElement) }
+                    }
+                    is JsonArray -> {
+                        // Arrays forwarded as events
+                        callbacks.forEach { it.onEvent("unknown", jsonElement) }
+                    }
+                    else -> {
+                        // Other JsonElement types - forward as events
+                        callbacks.forEach { it.onEvent("unknown", jsonElement) }
                     }
                 }
             }
@@ -98,50 +119,24 @@ class GatewayClient(private val okHttpClient: okhttp3.OkHttpClient) {
      */
     fun send(method: String, params: Map<String, Any>?, id: String): RpcRequest {
         val request = RpcRequest.create(id, method, params)
-        
-        // Queue the response continuation
-        requestMap[id] = suspendContinuation(request)
-        
-        // Build and send the message
-        val message = Json.encodeToString(RpcRequest.serializer(), request)
-        okHttpClient.dispatcher.executorService.submit {
-            try {
-                // In a real scenario, this would be sent over WebSocket
-                // For simplicity, we'll just acknowledge it was queued
-            } catch (e: Exception) {
-                // Handle send failure
-            }
-        }
-        
         return request
     }
     
     /**
      * Send a heartbeat (ping) request.
      */
-    fun ping(id: String = java.util.UUID.randomUUID().toString()): RpcRequest {
-        return send("heartbeat", emptyMap(), id)
+    fun ping(id: String = java.util.UUID.randomUUID().toString()): String {
+        return buildHeartbeatJson(id)
     }
     
-    private fun onEvent(method: String, params: JsonObject?) = Unit
+    private fun onEvent(method: String, params: JsonElement) = Unit
     
     private fun extractId(jsonElement: JsonObject): String {
-        return jsonElement["id"]?.content ?: ""
-    }
-    
-    private fun suspendContinuation(request: RpcRequest): suspend (Any) -> Unit {
-        return suspendCancellableCoroutine<Unit> { continuation ->
-            requestMap[request.id] = { result ->
-                continuation.resumeWith(Result.success(result))
-            }
-            
-            // Note: In a real WebSocket implementation, we would send the message here.
-            // This is a placeholder for demonstration.
-        }
+        return jsonElement["id"]?.jsonPrimitive?.content ?: ""
     }
     
     private fun generateRandomKey(): String {
-        return "x" * 16 + java.util.UUID.randomUUID().toString()
+        return "x".repeat(16) + java.util.UUID.randomUUID().toString()
     }
 }
 
@@ -158,11 +153,20 @@ class DefaultWsCallback : WsCallback {
         }
     }
     
-    override fun onResponse(id: String, result: JsonElement) = 
-        println("[WS] Response $id: ${result.toString().substring(0, minOf(200, result.toString().length))}")
+    override fun onResponse(id: String, result: JsonElement) {
+        val preview = result.toString().substring(0, Math.min(200, result.toString().length))
+        println("[WS] Response $id: $preview")
+    }
     
     override fun onError(t: Throwable) = println("[WS] Error: ${t.message}")
     
     override fun onClosed(code: Int, reason: String) = 
         println("[WS] Closed: code=$code, reason=$reason")
+}
+
+/**
+ * Build a heartbeat JSON-RPC 2.0 string.
+ */
+fun buildHeartbeatJson(id: String): String {
+    return """{"jsonrpc":"2.0","method":"ping","params":{},"id":"$id"}"""
 }

@@ -8,10 +8,10 @@ package io.hermes.dialup.state
  */
 sealed interface ConnectionState {
     data object Disconnected : ConnectionState
-
-    data object Connecting : ConnectionState
-
+    
+    data class Connecting(val attempt: Int = 0, val maxAttempts: Int = 5, val backoffMs: Long = 1000) : ConnectionState
+    
     data class Connected(val endpoint: String) : ConnectionState
-
+    
     data class Error(val message: String, val cause: Throwable? = null) : ConnectionState
 }

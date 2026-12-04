@@ -16,10 +16,10 @@ import io.hermes.dialup.state.ConnectionState
 @Composable
 fun ConnectionChip(state: ConnectionState) {
     val (label, container, onContainer) = when (state) {
-        ConnectionState.Disconnected ->
+        is ConnectionState.Disconnected ->
             Triple("Disconnected", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
 
-        ConnectionState.Connecting ->
+        is ConnectionState.Connecting ->
             Triple("Connecting…", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
 
         is ConnectionState.Connected ->
@@ -27,6 +27,9 @@ fun ConnectionChip(state: ConnectionState) {
 
         is ConnectionState.Error ->
             Triple("Error: ${state.message}", MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
+
+        else ->
+            Triple("Unknown", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
     Surface(

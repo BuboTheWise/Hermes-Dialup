@@ -104,7 +104,7 @@ fun AppNavHost() {
                 ConnectScreen(navController = navController)
             }
             composable(Route.SESSIONS) {
-                SessionsScreen(connection = connection)
+                SessionsScreen(connection = connection, navController = navController)
             }
             composable(
                 route = Route.CHAT,

@@ -41,7 +41,7 @@ class GatewayConnectionStore @Inject constructor(
      * GatewayUrl is converted from ws:// → http:// for the ticket call.
      */
     override suspend fun connect(gatewayUrl: String, bearerToken: String): String {
-        _state.value = ConnectionState.Connecting
+        _state.value = ConnectionState.Connecting(attempt = 1)
 
         // Convert ws:// or wss:// to http:// or https:// for the ticket REST call
         val httpUrl = gatewayUrl.replace("wss://", "https://").replace("ws://", "http://")

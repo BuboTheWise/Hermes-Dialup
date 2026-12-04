@@ -2,6 +2,7 @@ package io.hermes.dialup.ui.sessions
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,19 +27,15 @@ import java.util.Locale
 /**
  * Sessions screen — lists all gateway sessions with pull-to-refresh and create functionality.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SessionsScreen(
     connection: ConnectionState,
     navController: NavController,
     viewModel: SessionsViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val state by viewModel.state.collectAsState()
     var showNewSessionDialog by remember { mutableStateOf(false) }
-
-    // Pull-to-refresh state
-    val swipeRefreshState = rememberSwipeRefreshState {
-        viewModel.onRefresh()
-    }
 
     // Formatted date helper
     fun formatDate(timestamp: Long): String {
@@ -46,21 +43,14 @@ fun SessionsScreen(
             .format(Date(timestamp))
     }
 
+    LaunchedEffect(Unit) {
+        viewModel.loadSessions()
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Sessions") },
-                actions = {
-                    // Pull-to-refresh indicator
-                    SwipeRefreshState(swipeRefreshState) { color ->
-                        if (uiState.loading && color.brightness < 0.5f) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                color = Color.White
-                            )
-                        }
-                    }
-                }
+                title = { Text("Sessions") }
             )
         },
         floatingActionButton = {
@@ -79,7 +69,7 @@ fun SessionsScreen(
                 .padding(paddingValues)
         ) {
             // Loading state
-            if (uiState.loading && uiState.sessions.isEmpty() && uiState.error == null) {
+            if (state.loading && state.sessions.isEmpty() && state.errorMessage == null) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -89,16 +79,16 @@ fun SessionsScreen(
                         Text("Loading sessions...")
                     }
                 }
-            } else if (uiState.error != null) {
+            } else if (state.errorMessage != null) {
                 // Error state
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Error: ${uiState.error}", color = Color.Red)
+                        Text("Error: ${state.errorMessage}", color = Color.Red)
                         Spacer(modifier = Modifier.height(16.dp))
-                        OutlinedButton(onClick = { viewModel.load() }) {
+                        OutlinedButton(onClick = { viewModel.loadSessions() }) {
                             Text("Retry")
                         }
                     }
@@ -111,7 +101,7 @@ fun SessionsScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     // Empty state
-                    if (uiState.sessions.isEmpty()) {
+                    if (state.sessions.isEmpty()) {
                         item {
                             Column(
                                 modifier = Modifier
@@ -136,10 +126,10 @@ fun SessionsScreen(
                     }
 
                     // Session rows
-                    items(uiState.sessions) { session ->
+                    items(state.sessions) { session ->
                         sessionRow(session) {
                             // Navigate to chat route with session ID
-                            navController.navigate("chat/${session.id}")
+                            navController.navigate("chat/$session")
                         }
                     }
                 }
@@ -157,7 +147,7 @@ fun SessionsScreen(
             },
             confirmButton = {
                 Button(onClick = {
-                    viewModel.createNew()
+                    viewModel.createSession("New Session")
                     showNewSessionDialog = false
                 }) {
                     Text("Create Session")
@@ -193,19 +183,6 @@ private fun sessionRow(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
-        )
-
-        // Truncated title with ellipsis if needed
-        Text(
-            text = if (session.title.length > 40) {
-                "${session.title.substring(0, 37)}..."
-            } else {
-                ""
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-            maxLines = 1
         )
 
         // Model and creation time chips
