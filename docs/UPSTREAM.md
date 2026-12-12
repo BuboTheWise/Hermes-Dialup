@@ -18,6 +18,10 @@ This document records the pinned Hermes Agent upstream commit and sync methodolo
 4. Update this file with new pin + date
 5. Run `../scripts/check-compat.sh` against live instance
 
+## v3.0 note (2026-12-12)
+
+The pin above is from 2026-08-18 and covers the internal Desktop protocol, which v3.0 no longer targets. On resume, pin the current Hermes release (v1.0.x as of 2026-12-11) and record the API server capabilities observed from `/v1/capabilities`.
+
 ## Known Divergences
 
 *None yet — baseline not established.*

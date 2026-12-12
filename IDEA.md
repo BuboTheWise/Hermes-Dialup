@@ -1,324 +1,150 @@
-```markdown
 # Project Specification: Hermes Dialup — Android Client
-(Downstream of NousResearch/hermes-agent)
+(Community downstream of NousResearch/hermes-agent)
 
-Document version: 2.0
-Date: 2026-08-10
+Document version: **3.0** (supersedes v2.0, 2026-08-10)
+Date: 2026-12-12
 
-Goal: Produce a maintainable Android application that provides full Hermes Agent functionality (chat with tools, sessions, skills, file operations, terminal) through a native phone-optimized UI, connecting to an existing remote Hermes Agent instance over a private network. The app speaks the same gateway protocol as the Desktop client but renders everything natively — no WebView renderer dependency for core functionality.
-
----
-
-## 1. Vision & Success Criteria
-
-Vision
-A phone that does what the desktop does: real-time agent conversations with streaming tool output, session management, file operations, workflow orchestration — all through a native Android UI designed for small screens, not a squished desktop renderer. The protocol is shared; the presentation is entirely ours.
-
-Success criteria
-- Can connect to any existing remote Hermes backend, with private mesh/VPN as the primary and recommended connection method.
-- Full agent conversations work end-to-end: send messages, receive streamed responses including tool calls, file reads/writes visible in-context, terminal output rendered as collapsible cards.
-- Session list, switching, creation — all native components.
-- Skill browsing and settings screens designed for mobile, not ported from desktop.
-- Resilient to upstream UI changes — only protocol-level API changes affect us.
-- Pure FLOSS, suitable for F-Droid submission (MIT license).
-- APK stays lean (target under 30 MB without bundled models or Python runtime).
-
-Explicit non-goals (v1)
-- Local bootstrap / packaging of the full Python Hermes Agent runtime inside the APK.
-- Official Nous Research branding or claim of official status (this is a community downstream).
-- Forking or reusing upstream React components. We own all presentation.
-- Multi-window or tablet-specific layouts in v1 (phone-first, single-pane).
+**Status: PAUSED at milestone B6** (commit `84bae20`, 2026-12-04). No feature work until a resume trigger in section 3 fires. v3.0 narrows the scope and moves the transport off the internal Desktop protocol, based on what the official Hermes Mobile app and the official Webapp now offer.
 
 ---
 
-## 2. Architecture
+## 1. Goal
 
-Native Android client — speaks to the Hermes gateway directly, no WebView wrapper.
+A maintainable, FOSS-only native Android client for talking to an existing, self-hosted Hermes Agent instance over a private network. The phone is a pure client: the agent, tools, files, memory and models stay on the host the user controls.
 
-Layer                | Source                  | Ownership           | Notes
----------------------|-------------------------|---------------------|------
-Protocol Client      | Extracted from upstream | Downstream          | Direct HTTP + WebSocket client in Kotlin, speaks the same API as apps/shared
-Native UI            | Jetpack Compose         | Downstream          | Phone-optimized chat, sessions, skills, settings, file browser
-Network              | OkHttp + Kotlinx WebSocket | Downstream        | Connection management, auth, streaming, reconnection
+v1 features: **chat, sessions, approvals, push-to-talk.** Nothing else.
 
-Purpose: A native Android app that does everything the desktop does — real-time agent conversations with streamed tool output, session management, file operations — designed for small screens from the start. No renderer dependency means upstream UI changes are irrelevant to us.
+## 2. Relationship to official Hermes Mobile / Webapp
 
-### Resilience model (critical)
+Nous Research ships an official phone app, **Hermes Mobile** (iOS and Android, closed beta since 2026-10-31, waitlist only as of 2026-12-11, source not published), and an official **Webapp** (`hermes webapp`, port 9120) that serves the full Desktop workspace to a phone browser. Hermes also installs an official plugin by default (`hermes-mobile-app-connector`) that sends push notifications through a relay to APNs/FCM and lets the agent use a paired phone's calendar, health, contacts, location and alarms.
 
-Upstream changes fall into two categories:
-1. **Protocol-level** (API endpoints, message schemas, auth flows) — these affect us directly. Mitigated by pinning upstream releases and testing against new commits before upgrading.
-2. **Presentation-level** (React components, CSS, Electron-specific behavior) — these DON'T affect Track B at all. We only care about the protocol contract, not how upstream renders it.
+**What Dialup deliberately does differently**
 
-Key principle: **We observe the protocol, we don't depend on the renderer.** If upstream completely rewrites their UI, our native app is unaffected. If they change an API endpoint, we get a clear type mismatch and can adapt.
+| Choice | Why |
+|---|---|
+| MIT license, source public | Anyone can audit, fork and keep it running. The official app's source and license are not published. |
+| No Google services: no Play Services, Firebase, Crashlytics, FCM | Works on de-Googled Android; no third-party push provider in the path. |
+| No APNs/FCM push relay | Notifications never pass through Apple, Google or a Nous-operated relay. |
+| Distributed from our own F-Droid repository / GitHub Releases APK | No store account, no waitlist, no tester cap. |
+| Self-hosted only, bearer key to your own API server | No Nous account or Portal sign-in anywhere in the flow. |
+| Small native client on a documented HTTP/SSE API | Low maintenance; resilient to Desktop UI rewrites. |
 
-### Runtime model (v1)
-- Phone is a pure client.
-- All agent execution, tools, filesystem, terminal, memory, skills run on the remote Hermes host.
-- Connection expected over private network or another private network.
-- First-run flow: "Connect to existing Hermes" — no local install option in v1.
+**What Dialup leaves to the official app or the Webapp**
 
----
+- iOS.
+- File browser, terminal, Git, full Desktop workspace: use the Webapp in the phone browser.
+- Phone-sensor tools (calendar, health, contacts, location, alarms) and iOS Live Activities.
+- Live voice-call mode. Dialup only does push-to-talk.
+- Sharing one live session with Desktop/CLI/messaging chats: the API server refuses sessions owned by another surface (HTTP 409). Dialup uses its own API sessions.
 
-## 3. Repository Layout
+## 3. Status, resume and drop triggers
 
-hermes-dialup/
-├── proto/                        # Protocol types extracted from upstream
-│   ├── connection.kt            # Gateway connection types
-│   ├── messages.kt              # Chat, tool call, streaming message schemas
-│   └── api.kt                   # REST endpoint definitions
-│
-├── app/                          # Android native application (Track B)
-│   ├── compose/                 # Jetpack Compose UI components
-│   │   ├── chat/               # Message list, input bar, streaming renderer
-│   │   ├── sessions/           # Session list, switcher, creation dialog
-│   │   ├── skills/             # Skill browser and picker
-│   │   ├── settings/           # Connection config, model picker, auth
-│   │   └── files/              # Remote file browser (tree view)
-│   ├── network/                # HTTP + WebSocket client layer
-│   │   ├── gateway.kt         # Hermes gateway connection manager
-│   │   ├── streaming.kt       # SSE/WebSocket streaming processor
-│   │   └── auth/              # Basic, token, OAuth credential handling
-│   ├── data/                   # Local storage (encrypted prefs, session cache)
-│   │   └── repository.kt      # Session manager, connection config store
-│   └── di/                     # Hilt dependency injection modules
-│
+Paused at B6. Until resumed, the Webapp over the private network is the recommended phone interface.
 
-│
-├── scripts/
-│   ├── extract-proto.sh        # Pull protocol types from upstream commit
-│   ├── sync-upstream.sh        # Update pinned upstream reference
-│   ├── check-compat.sh         # Fail if protocol surface breaks
-│   └── release.sh              # Build signed APK + generate metadata
-│
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── UPSTREAM.md             # Pinned commit, sync notes, breaking changes
-│   └── PROTOCOL.md             # Observed API contract (endpoints, schemas, flows)
-│
-├── gradle/
-├── build.gradle.kts            # Root Gradle build
-├── README.md
-└── CHANGELOG.md
+**Resume (narrowed v1 as in this document) if any of these happen:**
 
-No git submodule. Instead, `scripts/extract-proto.sh` pulls the protocol surface from a pinned upstream commit and generates Kotlin types. This is one-directional (we observe upstream) rather than bidirectional (submodule sync conflicts).
+1. The official app requires a Nous account, Google services, or a Nous-operated relay for core use.
+2. The official app stays closed source and offers no self-hostable push relay.
+3. The Webapp proves unusable on a phone for real tasks (notifications, microphone, approvals, battery).
+4. Nothing usable is available to us from the official side by the end of January 2027.
 
----
+**Drop (archive the repo, keep the spec) if any of these happen:**
 
-## 4. Upstream Resilience & Protocol Extraction
+1. The official app is released as open source, is F-Droid-friendly or ships a direct APK, and needs no third-party relay.
+2. The Webapp on the phone meets our needs well enough that a native client adds little.
 
-### Observation workflow
-1. `scripts/extract-proto.sh <commit>`
-   - Fetches upstream source at the specified commit
-   - Extracts API endpoint definitions from `apps/shared/src/`
-   - Extracts message schemas and types
-   - Generates corresponding Kotlin data classes in `proto/`
-   - Records the exact upstream commit in docs/UPSTREAM.md
+On resume, re-verify every "to confirm" item in section 5 against the Hermes version then current (v1.0.x as of 2026-12-11), and re-check the official app's status before spending effort.
 
-2. `scripts/check-compat.sh`
-   - Compares current proto/ against live Hermes instance API responses
-   - Catches silent breaking changes before they reach users
-   - Runs as a pre-release gate
+## 4. v1 scope (narrowed)
 
-### Protocol observation strategy
-Rather than depending on upstream code structure, we reverse-engineer the actual HTTP + WebSocket protocol by:
-- Inspecting network traffic from the Desktop client (or browser devtools against Dashboard)
-- Documenting endpoint paths, request/response schemas, auth flows in docs/PROTOCOL.md
-- Generating Kotlin types from observed behavior, not from upstream source types
+**In scope**
 
-This way we're coupled to the wire protocol, which is inherently more stable than TypeScript internal modules. If they add an endpoint, we don't break. If they change one, we detect it.
+- **Connect:** first-run screen for API server URL (private-network name or IP) and bearer key; health check; reconnect with backoff and visible state (B6 work reused).
+- **Chat:** send text, streamed reply, inline collapsible tool cards (name, short argument preview, result preview, state).
+- **Sessions:** list, create, open, rename, delete; load history.
+- **Approvals:** show a pending approval or clarification request inline, with Approve once / Deny (and Session / Always only if the server offers them); stop a running turn.
+- **Push-to-talk:** hold-to-talk button; speech is transcribed on the phone or on the user's own host, then sent as text. Replies can be read aloud with the phone's TTS engine if one is installed. No cloud speech service.
+- **Notifications without FCM:** see section 6.
 
-### Pinning policy
-- Development builds may float on upstream main or recent commits
-- Tagged releases of this Android app must record the exact upstream commit hash the protocol was extracted from
-- `check-compat.sh` refuses to pass if the live API deviates from expected schemas
+**Later / maybe:** file browser, remote terminal, skills browser, model picker, image attachments, share targets, widget, multi-instance, live voice mode, on-device agent via Termux.
 
----
+**Non-goals:** iOS, bundling a Python runtime, Nous branding, WebView rendering.
 
-## 5. Protocol Contract (Critical)
+## 5. Transport: OpenAI-compatible API server (replaces the Desktop protocol)
 
-Speak the same gateway protocol as Desktop Dashboard:
-- **HTTP endpoints:** REST calls for connection config, session list, skill browsing, auth flows.
-- **WebSocket stream:** Agent conversations with streaming tool output, file operations, terminal commands — all delivered as structured messages over WS/SSE.
+v2 targeted the Desktop client's internal WebSocket (`/api/ws` JSON-RPC, `/api/ws-ticket`, default port 9119). That surface is unpublished, was pinned at a 2026-08-18 commit, and Hermes v1.0 redesigned Desktop and the Webapp. v3 uses the **Hermes API server** (default port 8642), which is documented for external clients and uses bearer auth (`Authorization: Bearer <API_SERVER_KEY>`). Source: [API Server docs](https://hermesagent.com/docs/user-guide/features/api-server).
 
-Required capabilities for v1:
-- Connection configuration read/write (remote URL, auth mode, credentials)
-- Connection health probe (HTTP endpoint test)
-- Authentication flows Desktop supports (basic auth + token/OAuth where applicable)
-- Full conversation streaming: message sends, agent responses, tool calls with inline output, file read/write notifications
-- Session management: list, switch, create, delete
-- Skill listing and metadata retrieval
+| Need | Endpoint | Notes |
+|---|---|---|
+| Health | `GET /health`, `GET /v1/capabilities` | Capabilities advertises feature flags (`session_*`, `run_approval`, tool progress) so the app can degrade gracefully. |
+| Sessions | `GET/POST /api/sessions`, `GET/PATCH/DELETE /api/sessions/{id}`, `GET /api/sessions/{id}/messages` | Paginated list; history for loading a session. |
+| Chat turn with streaming | `POST /api/sessions/{id}/chat/stream` (SSE) | Documented events: `assistant.delta`, `assistant.commentary`, `tool.started`, `tool.completed`, `tool.failed`, then `run.completed` / `run.failed` / `run.cancelled`. |
+| Long turns, approvals | `POST /v1/runs` (with `session_id`), `GET /v1/runs/{id}/events` (SSE), `GET /v1/runs/{id}`, `POST /v1/runs/{id}/approval`, `POST /v1/runs/{id}/clarify`, `POST /v1/runs/{id}/stop` | Run events include `tool.started`, `tool.completed`, `message.delta`, `message.interim`, `approval.request`. Approval body carries `request_id`, `execution_generation`, `choice`. Use an `Idempotency-Key` so a retry after a network drop does not start a second run. |
+| Plain chat fallback | `POST /v1/chat/completions` or `POST /v1/responses`, `stream: true` | Standard OpenAI formats; `hermes.tool.progress` named events on chat completions. Most portable across backends. |
+| Models / skills (later) | `GET /v1/models`, `GET /v1/skills` | Not needed for v1. |
 
-Document everything in docs/PROTOCOL.md. This is our single source of truth — if the Desktop changes something, we observe it and update the doc, then update our network layer.
+All SSE streams send a `: keepalive` comment every 10 s of silence; the parser must skip comment lines.
 
-### What we DON'T need from upstream
-- React components or any UI code
-- Electron main-process modules or preload scripts
-- Vite build configuration
-- nanostores state management
-- Any Node.js dependencies for Track B
+**Optional transport: community WebSocket adapter.** A community plugin listed in the Hermes plugin catalog, `hermes-mobile-adapter` ([repo](https://github.com/geniok1980/hermes-mobile-adapter)), exposes a token-guarded WebSocket for custom apps with text, voice, media and approval cards. It is third-party and Hermes-specific, so it is an option only, never the default.
 
-### Explicitly out of scope for v1
-- Local backend process spawning
-- Native filesystem ops that assume local Hermes home
-- Multi-window management
-- Git worktree operations (remote file browsing is different from local git)
+**Features that need confirmation, and how to verify** (run against a live API server on a private network, with `curl -N`; record results in `docs/PROTOCOL.md`):
 
----
+| Question | How to verify |
+|---|---|
+| Does `chat/stream` deliver enough for tool cards (arguments and result previews)? | Start a turn that runs a terminal command; capture the SSE and check `tool.started` / `tool.completed` payloads. Run events document `preview`, `duration`, `error` with results truncated to 500 characters. |
+| Does `chat/stream` surface approvals at all, or do approvals need the Runs API? | Ask the agent to do something that requires approval under the host's policy; see whether an `approval.request` event appears on `chat/stream`, and whether the run id needed for `/v1/runs/{id}/approval` is exposed. If not, make Runs the primary turn API. |
+| Can the app re-attach to a run's events after a disconnect? | Drop the SSE connection mid-turn, then `GET /v1/runs/{id}` and re-open `/events`; check what is replayed. Event buffers expire after five minutes. |
+| Do API sessions appear alongside other Hermes sessions, and is that wanted? | `GET /api/sessions` with and without `source`. |
+| Is there any server-side speech endpoint? | Check `/v1/capabilities`. None is documented, so plan for on-device or host-local transcription (e.g. whisper.cpp on the user's host behind its own small endpoint) — to confirm. |
+| Does the API server work over the private network as configured (bind address, key)? | Connect from the phone; the key is required on every bind. |
 
-## 6. UI / UX Requirements
+## 6. Notifications (no FCM)
 
-Base principle: **Nothing in this UI comes from upstream.** Every screen, component, and layout decision is ours, optimized for Android phone use.
+- **Default: polling.** While the app is in the foreground, or on a user-set interval via WorkManager, poll `GET /v1/runs/{id}` and `GET /api/sessions/{id}/messages` for finished turns and pending approvals.
+- **Optional: UnifiedPush.** A self-hosted distributor on the user's own infrastructure could deliver a content-free "something finished" ping. This needs a small sender on the Hermes host (for example a hook or cron delivery to the distributor); Hermes has no built-in UnifiedPush support, so this is later / maybe.
+- Never FCM, APNs, or the official push relay.
 
-Native UI requirements:
-- Jetpack Compose throughout — no WebView for core chat flow
-- Material Design 3 with dark/light theme support
-- Connection status visible in a persistent header or FAB (connected/disconnecting/error)
-- First-run "Connect to Hermes" wizard as the primary onboarding flow, with private network address defaults
-- Hardware back button navigates in-app stack correctly
+## 7. Hermes-only dependencies and replacements
 
-Chat screen:
-- Conversational message list with user bubble and agent response cards
-- Tool calls rendered as collapsible cards showing tool name, input (truncated), output (expandable)
-- File operations shown inline (e.g., "read_file → [filename]: 42 lines" as a compact card)
-- Streaming indicator while agent is processing
-- Input bar with send button, model quick-pick, and session switcher FAB
+Hermes going closed, or changing its APIs, is treated as a project risk. Keep each dependency behind a small interface.
 
-Sessions screen:
-- List of active sessions with last message preview and timestamp
-- Swipe to delete/archive
-- New session dialog with name field
+| Dependency | Used for | Replacement if Hermes went closed |
+|---|---|---|
+| Hermes API server (`/v1/chat/completions`, `/v1/responses`) | Chat | Any OpenAI-compatible server or agent front end. |
+| Hermes sessions API (`/api/sessions`) | Session list and history | Store sessions on the phone (Room) and replay history to a stateless OpenAI endpoint; or another agent with a sessions API. |
+| Hermes Runs API and approval endpoints | Tool events, approvals, stop | OpenAI Responses `function_call` items for tool display; approvals need an agent-specific adapter. Fallback agent: Block's **Goose** (open source). |
+| Hermes skills (`/v1/skills`) | Later skills browser | Plain-file skills (Markdown skill folders) kept in the user's own repo. |
+| Hermes tools exposed to the model | Agent capabilities | Tools served over **MCP**, which other agents also support. |
+| Private-network access (tailnet) | Reachability | Any private network or VPN the user controls. |
 
-Skills screen:
-- Grid/list of available skills with descriptions
-- Skill detail on tap
+## 8. Existing B1–B6 code: what would need rework
 
-Settings screen:
-- Connection configuration (URL, auth method)
-- Model picker pulling from server capabilities
-- Theme toggle
-- Auth credentials editor
+The Kotlin code from B1–B6 (shell, connect screen, WebSocket/JSON-RPC layer, sessions, chat streaming, reconnect) builds against the **old Desktop protocol**. Keep the UI and state code; replace the network layer.
 
-Do not:
-- Copy Desktop's layout or component structure — only copy their API calls
-- Introduce WebView-based rendering for the main chat flow
-- Bundle React, Node, or TypeScript in the APK for Track B
+| Code | State | Rework on resume |
+|---|---|---|
+| `ui/`, `nav/`, `theme/`, connection banner, error screen, `ConnectionMonitor` | Reusable | Minor: new states for approvals. |
+| `data/net/TicketClient.kt` (`/api/ws-ticket`) | Obsolete | Remove; bearer header instead. |
+| `data/net/GatewayClient.kt`, `Rpc.kt`, `state/GatewayConnectionStore.kt` (WebSocket JSON-RPC `/api/ws`) | Old protocol | Replace with an OkHttp HTTP + SSE client. |
+| `data/net/GatewayRepository.kt` | Sessions return empty lists; chat is **mock streaming** | Implement against `/api/sessions` and `chat/stream` or Runs. |
+| `data/config/GatewayConfigRepository.kt` | Defaults to `ws://` on port 9119 and contains a hardcoded private-network address | Default to the API server port 8642, no hardcoded address (OPSEC and correctness). |
+| `data/model/ChatEvent.kt` | Models old event names | Remap to SSE events (`assistant.delta`, `tool.*`, `approval.request`). |
+| New | — | Approvals UI, push-to-talk, polling notifications. |
+
+Scripts `extract-proto.sh`, `sync-upstream.sh` and `check-compat.sh` were written for protocol extraction and are still placeholders; repurpose `check-compat.sh` as a capability check against `/v1/capabilities`.
+
+## 9. Unchanged from v2.0
+
+Stack (Kotlin, Jetpack Compose, OkHttp, Hilt, Room, Android Keystore), minSdk 26, pure FLOSS with no Google Play Services, self-hosted F-Droid repository plus GitHub Releases, APK under 30 MB, phone-first native UI, credentials encrypted at rest, TLS verification on. Design language notes stay in `NOUS_DESIGN_GUIDE.md`. This remains a community project with no official status.
+
+## 10. Milestones on resume
+
+- **R0 — Verify:** run the section 5 checks; choose `chat/stream` or Runs as the turn API; re-pin the upstream version in `docs/UPSTREAM.md`.
+- **R1 — Transport swap:** HTTP + SSE client, bearer auth, real sessions and streaming chat; remove ticket/WebSocket code.
+- **R2 — Approvals and stop.**
+- **R3 — Push-to-talk and polling notifications.**
+- **R4 — Release:** signing, F-Droid metadata, first APK.
 
 ---
 
-## 7. Technical Requirements
-
-Stack:
-- Kotlin / Jetpack Compose (no XML layouts)
-- OkHttp for HTTP + WebSocket
-- Kotlinx.coroutines for async operations
-- Hilt for dependency injection
-- DataStore/Room for credentials (Keystore-backed) + offline cache
-- Target Android 8.0+ (API 26+)
-- arm64-v8a primary; x86_64 for emulator
-
-Networking:
-- Full HTTP + WSS support for remote gateways
-- Primary expected path is a private network but must work over any private network or reverse proxy
-- WebSocket close codes and reconnection handling (exponential backoff, visible status)
-- Clear user-facing messaging when the network is unreachable
-
-Security:
-- Credentials encrypted at rest (Android Keystore, not SharedPreferences plaintext)
-- No clear-text logging of tokens or passwords
-- Certificate pinning optional but recommended for production
-- TLS verification always on
-
-Build & distribution:
-- Deterministic release builds via Gradle
-- No Google Play Services, Firebase, Crashlytics
-- F-Droid metadata prepared from day one
-- GitHub Releases as secondary channel
-
-Testing:
-- Unit tests for network layer (mock server)
-- Unit tests for streaming message parser
-- Manual test checklist: connect over private network, chat streaming, tool calls visible, session switch, reconnect after network loss, auth flows, theme switch, back navigation
-
----
-
-## 8. Milestones
-
-M0 – Skeleton & protocol observation (1–2 weeks)
-- Repo layout + Gradle build
-- scripts/extract-proto.sh working against current upstream commit
-- Basic Kotlin types generated from observed protocol
-- Empty Compose app that builds and runs on emulator with Gradle run
-- docs/PROTOCOL.md drafted with observed endpoints
-
-M1 – Connection + Chat (core value)
-- Full remote gateway connection flow
-- Working chat with streaming agent responses and tool call cards
-- Session list and switching
-- Persistent connection config stored encrypted
-- Reconnection on network interruption
-
-M2 – Polish & File Operations
-- Settings screens that work against remote server
-- Model picker from server capabilities
-- Remote file browser (tree view of files on the Hermes host)
-- Inline file read/write notifications in chat flow
-- Error states, theme support, safe areas, back navigation
-
-M3 – Release readiness
-- F-Droid metadata + reproducible build notes
-- Check-compat script hardened and working as CI gate
-- Documentation complete (PROTOCOL.md, ARCHITECTURE.md)
-- First public debug APK for testing
-
-Later:
-- Local Termux integration for on-device execution
-- Push notifications for long-running task completions
-- Share targets for sending text/images to agent
-- Deeper native features (widget, quick settings tile)
-
----
-
-## 9. Documentation Deliverables
-
-- README.md — what it is, how to build, relationship to upstream, connection guidance
-- docs/UPSTREAM.md — current pin, sync methodology, known divergences
-- docs/PROTOCOL.md — observed API contract: 28 HTTP routes, JSON-RPC methods, auth flow
-- docs/ARCHITECTURE.md — package structure, tech stack, data flows, retro design palette
-- docs/REQUIREMENTS.md — functional + non-functional requirements
-- docs/WORK_PLAN.md — phased work breakdown with T-shirt estimates and milestones
-- docs/DATABASE_SCHEMA.md — Room ORM entities for offline cache
-- docs/TESTING_STRATEGY.md — unit/integration/E2E testing approach
-- CHANGELOG.md
-
----
-
-## 10. Constraints & Philosophy
-
-- **Protocol is our coupling point, not the UI.** Upstream can rewrite their React app and we're unaffected. Only wire-level changes matter.
-- **Observation over dependency.** We reverse-engineer the HTTP/WebSocket API, don't import TypeScript source. Protocols stabilize faster than internal module APIs.
-- **Remote-first with private network as the default network.** Keeps APK small (no Python runtime), simplifies trust model, F-Droid compatible.
-- **Native UI from the start.** No WebView crutch — we build Jetpack Compose screens that talk directly to the gateway protocol.
-- **Phone-optimized, not desktop-porting.** Small-screen patterns: single pane, bottom sheets, FABs, swipe actions, haptic feedback on tool completion.
-- **Community project, no official status branding.**
-
----
-
-## 11. Implementation Instruction for the Agent
-
-Start by:
-1. Creating the repo structure and Gradle build
-2. Implementing `scripts/extract-proto.sh` to observe upstream protocol from a pinned commit
-3. Building Kotlin proto types from observed API surface (28 HTTP routes + JSON-RPC methods)
-4. Scaffolding Jetpack Compose screens with navigation
-5. Implementing OkHttp + WebSocket network layer that connects to remote Hermes gateway
-6. Making chat streaming work end-to-end: send message → stream response → render tool calls inline
-7. Adding session management, offline cache (Room), and connection persistence
-
-All work preserves the protocol-over-dependency model. We never import upstream TypeScript; we only observe what flows over the wire.
-
-Prioritize correctness of the remote protocol and native UX quality over feature completeness or Desktop visual parity. The app should feel like an Android app that happens to talk to Hermes, not a browser in a phone.
-
----
-
-End of specification (v2.0).
-```
+End of specification (v3.0).

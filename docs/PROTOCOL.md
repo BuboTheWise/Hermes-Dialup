@@ -1,4 +1,39 @@
-# Observed Protocol Contract
+# Protocol Contract — v3.0 target: Hermes API server
+
+**Status (2026-12-12):** v3.0 moves Dialup to the documented Hermes API server (default port 8642, bearer auth `Authorization: Bearer <API_SERVER_KEY>`). See [API Server docs](https://hermesagent.com/docs/user-guide/features/api-server) and [IDEA.md](../IDEA.md) section 5. The observed Desktop WebSocket contract further down is **legacy** (pinned 2026-08-18) and kept only to explain the B1-B6 code.
+
+## Target endpoints
+
+| Method | Path | Use |
+|---|---|---|
+| GET | `/health` | Liveness |
+| GET | `/v1/capabilities` | Feature detection (`session_*`, `run_approval`, tool progress) |
+| GET / POST | `/api/sessions` | List (paginated) / create sessions |
+| GET / PATCH / DELETE | `/api/sessions/{id}` | Read, rename, delete |
+| GET | `/api/sessions/{id}/messages` | History |
+| POST | `/api/sessions/{id}/chat/stream` | SSE turn: `assistant.delta`, `assistant.commentary`, `tool.started`, `tool.completed`, `tool.failed`, terminal `run.completed` / `run.failed` / `run.cancelled` |
+| POST | `/v1/runs` | Start a run (`session_id` optional; `Idempotency-Key` recommended) |
+| GET | `/v1/runs/{id}`, `/v1/runs/{id}/events` | Run status (incl. `pending_controls`) and SSE events incl. `approval.request` |
+| POST | `/v1/runs/{id}/approval`, `/clarify`, `/stop` | Resolve approval (`request_id`, `execution_generation`, `choice`), answer clarification, stop |
+| POST | `/v1/chat/completions`, `/v1/responses` | Standard OpenAI formats; portable fallback |
+
+Notes:
+- API sessions cannot attach to sessions owned by CLI, Desktop or messaging surfaces (HTTP 409 `permission_denied`).
+- SSE streams emit `: keepalive` comments every 10 s; parsers must skip them.
+- Optional: community `hermes-mobile-adapter` WebSocket plugin; not the default.
+
+## To confirm against a live server (record results here)
+
+- [ ] Tool-card detail available on `chat/stream` (argument and result previews).
+- [ ] Whether approvals appear on `chat/stream`, or the Runs API is required.
+- [ ] Re-attaching to a run's event stream after disconnect.
+- [ ] Which sessions `GET /api/sessions` returns.
+- [ ] Any speech-to-text endpoint (none documented).
+
+---
+
+# Legacy: Observed Desktop Protocol Contract (v2.0)
+
 
 This document records the HTTP + WebSocket API contract observed from the Hermes Agent Desktop client. It is our single source of truth — if something changes, we update this doc first, then update our network layer.
 

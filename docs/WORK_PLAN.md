@@ -1,3 +1,9 @@
+# Superseded (2026-12-12)
+
+This v1.0 work plan targets the old Desktop protocol and the full-workspace scope. The current plan is the resume milestones in [IDEA.md](../IDEA.md) section 10. Kept for history.
+
+---
+
 # Hermes-Dialup — Work Plan (Native Android)
 
 **Status:** Draft v1.0
