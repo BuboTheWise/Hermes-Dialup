@@ -35,7 +35,7 @@ This v1.0 work plan is out of date. The current plan is the phases in [IDEA.md](
 **Goal:** Establish the wire protocol contract before any Kotlin code is written.
 
 ### 1.1 Observe Gateway API
-- **Task Bubo:** Complete protocol inspection subagent (already delegated to sa-0-3d9f0e3a)
+- **Task Coordinator:** Complete protocol inspection subagent (already delegated)
 - **Inputs needed from agent:**
   - HTTP REST endpoints with methods, paths, params, response schemas
   - WebSocket connection URL structure and auth tokens
@@ -44,7 +44,7 @@ This v1.0 work plan is out of date. The current plan is the phases in [IDEA.md](
 - **Deliverable:** docs/PROTOCOL.md filled with actual endpoint data
 
 ### 1.2 Pin Upstream Commit
-- **Task Bubo:** Run `hermes kanban` to create task → identify current upstream commit hash from the local hermes-agent checkout → update docs/UPSTREAM.md
+- **Task Coordinator:** Run `hermes kanban` to create task → identify current upstream commit hash from the local hermes-agent checkout → update docs/UPSTREAM.md
 
 ### 1.3 Generate Proto Types (Skeleton)
 - **Task Implementer:** Create minimal Kotlin data classes in proto/ that match the observed protocol:
@@ -54,7 +54,7 @@ This v1.0 work plan is out of date. The current plan is the phases in [IDEA.md](
   - `proto/tools.kt` — Tool call/result streaming types
 
 ### 1.4 Implement extract-proto.sh
-- **Task cthub:** Write actual script that:
+- **Task Developer:** Write actual script that:
   - Clones upstream at commit hash
   - Extracts TypeScript type definitions from `apps/shared/src/`
   - Generates Kotlin data classes in proto/
@@ -141,7 +141,7 @@ This v1.0 work plan is out of date. The current plan is the phases in [IDEA.md](
   - Send user input over WS connection (JSON-RPC method)
 
 ### 4.3 Compose UI Components
-- **Task cthub:**
+- **Task Developer:**
   - `MessageBubble` — User message card with avatar/timestamp
   - `AgentResponseCard` — Agent text response with thinking indicator
   - `ToolCallCard` — Collapsible card showing tool name, truncated input, expandable output
@@ -192,7 +192,7 @@ This v1.0 work plan is out of date. The current plan is the phases in [IDEA.md](
   - F-Droid metadata template
 
 ### 6.2 check-compat.sh Implementation
-- **Task cthub:**
+- **Task Developer:**
    - Hitting live API endpoints against actual Hermes host
   - Schema validation on responses
   - Fail the script on mismatch so it serves as CI gate
@@ -211,7 +211,7 @@ This v1.0 work plan is out of date. The current plan is the phases in [IDEA.md](
 
 ## Estimated Effort by Phase
 
-| Phase | Tasks for Bubo | Tasks for Implementer | Est Duration |
+| Phase | Tasks for Coordinator | Tasks for Implementer | Est Duration |
 |-------|---------------|-------------------|--------------|
 | P1: Protocol & Docs | 2 (pin upstream, run checks) | 2 (proto types, extract-proto.sh script) | ~2-3 days |
 | P2: Android Skeleton | 1 (push skeleton to GitHub) | 2 (gradle + compose shell, nav graph, DI) | ~2-3 days |
@@ -225,7 +225,7 @@ This v1.0 work plan is out of date. The current plan is the phases in [IDEA.md](
 
 ## Kanban Board Setup
 
-Board will be created under the Hermes-Dialup project. Each phase maps to a column: Backlog → Ready → Running → Done. Tasks are assigned by profile capability (Bubo = GitHub, Implementer = code).
+Board will be created under the Hermes-Dialup project. Each phase maps to a column: Backlog → Ready → Running → Done. Tasks are assigned by profile capability (Coordinator = GitHub, Implementer = code).
 
 ## Next Steps
 

@@ -248,7 +248,7 @@ The B1–B6 Kotlin code (shell, connect screen, ticket client, WebSocket/JSON-RP
 | `data/net/GatewayClient.kt`, `Rpc.kt` | Connects to `wsUrl?ticket=…`; v2.0 method and event names | Offer the `hermes-gateway-v1` subprotocol; handle `gateway.ready`; send `client.capabilities` and `runtime.describe` before `session.create`; add `client.hello` replay; answer server requests; regenerate types from the pinned OpenRPC contract. |
 | `data/net/state/GatewayConnectionStore.kt` | Builds `$gatewayUrl/api/ws?token=…&profile=default` | Use the ticket from 5.3; profile selection goes through the profile-aware connection, not a query default. |
 | `data/net/GatewayRepository.kt` | Sessions return empty lists; chat is **mock streaming** | Wire to real `session.list`, `session.resume`, `prompt.submit` and the 1.x event stream. |
-| `data/config/GatewayConfigRepository.kt` | Defaults to port 9119 (deprecated `hermes serve`) and contains a hardcoded private-network address | Default to 9120, remove the hardcoded address, add sign-in settings. |
+| `data/config/GatewayConfigRepository.kt` | Default URL is empty (no prefilled host); the deprecated port 9119 was removed in the OPSEC cleanup | Add saved sign-in settings (backend URL, provider) and default new connections to port 9120 in the connect screen. |
 | New | — | Native sign-in, files, terminal, Git, skills, routines, inbox, agents, attachments, voice screens and their adapters. |
 
 `extract-proto.sh` can generate Kotlin types from the upstream OpenRPC contract; `check-compat.sh` should diff that contract against the pinned version.

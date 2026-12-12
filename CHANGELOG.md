@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed (OPSEC cleanup and consistency, 2026-12-12)
+- Removed the hardcoded private-network default URL from the gateway config; the default is now empty and the user enters their own backend URL.
+- Replaced host/profile names in the work plan with generic role names, and a home-relative path in the B5 summary with a repository-relative one.
+- Consistency: open-questions header and architecture ticket note aligned with spec v3.2.
+
 ### Changed (spec v3.2, 2026-12-12)
 - Re-assessed against Hermes Desktop 1.x; pinned to Hermes Agent v1.0.2 (commit `750c82d8c6ea29fe0d431cd71d4baef86692eb64`).
 - Parity list rebuilt from the 1.x UI (Chats with Simple/Advanced modes, Agents and Bot Chat, group chats, Inbox, Routines, Capabilities, Library, Command Center, Machines) with a feature-to-phase map and explicit out-of-scope reasons (IDEA.md 4.2).
