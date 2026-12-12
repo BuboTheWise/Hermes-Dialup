@@ -1,9 +1,9 @@
 # Hermes Dialup — Track B Requirements Specification (Option B / Native Android)
 
-**Status:** v3.0 (paused at B6)
+**Status:** v3.1 (paused at B6)
 **Date:** 2026-12-12
 
-> v3.0 supersedes the v1.0 requirements below where they conflict. Transport is the Hermes API server (see [PROTOCOL.md](PROTOCOL.md)); the file browser (F6) moves to later/maybe.
+> v3.1 supersedes the v1.0 requirements below where they conflict. Goal: Desktop parity on Android. Transport is the Desktop/Webapp backend (see [PROTOCOL.md](PROTOCOL.md)); the file browser (F6) stays in scope.
 
 ---
 
@@ -99,20 +99,21 @@
 
 ---
 
-## v3.0 Requirements (narrowed v1)
+## v3.1 Requirements (Desktop parity, phased)
 
-- [ ] Connect to the API server (default port 8642) with a bearer key over a private network; health check via `/health` and `/v1/capabilities`.
-- [ ] Chat with streamed replies and inline tool cards.
-- [ ] Sessions: list, create, open, rename, delete, load history.
-- [ ] Approvals and clarifications answered inline; stop a running turn.
-- [ ] Push-to-talk: on-device or self-hosted transcription, no cloud speech service.
-- [ ] Notifications by polling; optional UnifiedPush via a self-hosted distributor. No FCM, APNs or third-party relay.
-- [ ] No Google Play Services, Firebase or Crashlytics; F-Droid repository distribution.
+- [ ] Connect to the Desktop/Webapp backend over a private network with username/password sign-in or session token.
+- [ ] Chat with streamed replies, inline tool cards, stop and steer; sessions shared with Desktop where possible.
+- [ ] Approvals and clarifications answered inline.
+- [ ] File browser: browse, view, edit, rename, upload, download.
+- [ ] Terminal: host shell.
+- [ ] Git review: status, diffs, staging, commits, branches.
+- [ ] Model picker, slash commands, skills, routines, artifacts, profiles.
+- [ ] Attachments and push-to-talk (later phases).
+- [ ] No push features or notification infrastructure.
+- [ ] Android only; MIT; no Google Play Services, Firebase or Crashlytics; F-Droid compatible repository distribution.
 
 ## Out of Scope (v1)
 - Offline agent execution or local LLM inference on device.
-- Push notifications (background sync is not in v1 scope).
-- Live voice mode (push-to-talk is in scope as of v3.0).
-- File browser and remote terminal (later / maybe; the Webapp covers them).
+- Push notifications of any kind.
 - iOS.
 - Official F-Droid index submission (ad-hoc repo support is in scope; official indexing is later).

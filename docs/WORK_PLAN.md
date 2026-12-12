@@ -1,6 +1,6 @@
 # Superseded (2026-12-12)
 
-This v1.0 work plan targets the old Desktop protocol and the full-workspace scope. The current plan is the resume milestones in [IDEA.md](../IDEA.md) section 10. Kept for history.
+This v1.0 work plan is out of date. The current plan is the phases in [IDEA.md](../IDEA.md) section 4 and the resume milestones in section 10. Kept for history.
 
 ---
 

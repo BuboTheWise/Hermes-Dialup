@@ -20,7 +20,7 @@ This document records the pinned Hermes Agent upstream commit and sync methodolo
 
 ## v3.0 note (2026-12-12)
 
-The pin above is from 2026-08-18 and covers the internal Desktop protocol, which v3.0 no longer targets. On resume, pin the current Hermes release (v1.0.x as of 2026-12-11) and record the API server capabilities observed from `/v1/capabilities`.
+The pin above is from 2026-08-18. v3.1 targets the Desktop/Webapp backend again. On resume, pin the current Hermes release (v1.0.x as of 2026-12-11) and record its generated OpenRPC gateway contract (`apps/shared/src/gateway-contract.openrpc.json`) for compatibility diffs.
 
 ## Known Divergences
 

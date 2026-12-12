@@ -1,34 +1,29 @@
-# Protocol Contract — v3.0 target: Hermes API server
+# Protocol Contract — v3.1 target: Desktop/Webapp backend
 
-**Status (2026-12-12):** v3.0 moves Dialup to the documented Hermes API server (default port 8642, bearer auth `Authorization: Bearer <API_SERVER_KEY>`). See [API Server docs](https://hermesagent.com/docs/user-guide/features/api-server) and [IDEA.md](../IDEA.md) section 5. The observed Desktop WebSocket contract further down is **legacy** (pinned 2026-08-18) and kept only to explain the B1-B6 code.
+**Status (2026-12-12):** For Desktop parity, v3.1 targets the backend that serves Hermes Desktop and the Webapp (default port 9120). The OpenAI-compatible API server (port 8642) is kept as a portable chat fallback. See [IDEA.md](../IDEA.md) section 5. Surfaces below are taken from upstream source on 2026-12-12 and are **not yet verified from a phone**.
 
-## Target endpoints
+## Surfaces
 
-| Method | Path | Use |
-|---|---|---|
-| GET | `/health` | Liveness |
-| GET | `/v1/capabilities` | Feature detection (`session_*`, `run_approval`, tool progress) |
-| GET / POST | `/api/sessions` | List (paginated) / create sessions |
-| GET / PATCH / DELETE | `/api/sessions/{id}` | Read, rename, delete |
-| GET | `/api/sessions/{id}/messages` | History |
-| POST | `/api/sessions/{id}/chat/stream` | SSE turn: `assistant.delta`, `assistant.commentary`, `tool.started`, `tool.completed`, `tool.failed`, terminal `run.completed` / `run.failed` / `run.cancelled` |
-| POST | `/v1/runs` | Start a run (`session_id` optional; `Idempotency-Key` recommended) |
-| GET | `/v1/runs/{id}`, `/v1/runs/{id}/events` | Run status (incl. `pending_controls`) and SSE events incl. `approval.request` |
-| POST | `/v1/runs/{id}/approval`, `/clarify`, `/stop` | Resolve approval (`request_id`, `execution_generation`, `choice`), answer clarification, stop |
-| POST | `/v1/chat/completions`, `/v1/responses` | Standard OpenAI formats; portable fallback |
+| Area | Surface |
+|---|---|
+| Chat, sessions, approvals, models, skills, tools, cron, profiles, projects | JSON-RPC over WebSocket `/api/ws`; upstream generates an OpenRPC contract at `apps/shared/src/gateway-contract.openrpc.json` |
+| Files | `/api/fs/list`, `/api/fs/read-text`, `/api/fs/write-text`, `/api/fs/rename`, `/api/fs/stat`, `/api/fs/download`, `/api/files`, `/api/files/read`, `/api/files/upload`, `/api/files/mkdir`, `DELETE /api/files` |
+| Terminal | WebSocket `/api/host-terminal`, ticket from `POST /api/webapp/socket-ticket?socket=host-terminal` |
+| Git | `/api/git/status`, `/api/git/review/*`, `/api/git/branches`, `/api/git/worktrees`, `/api/git/file-diff` |
+| Voice | `POST /api/audio/transcribe`, `POST /api/audio/speak` |
+| Auth | Username/password sign-in or session token; one-use socket tickets |
 
-Notes:
-- API sessions cannot attach to sessions owned by CLI, Desktop or messaging surfaces (HTTP 409 `permission_denied`).
-- SSE streams emit `: keepalive` comments every 10 s; parsers must skip them.
-- Optional: community `hermes-mobile-adapter` WebSocket plugin; not the default.
+## Portable chat fallback (API server, port 8642)
 
-## To confirm against a live server (record results here)
+`POST /v1/chat/completions`, `POST /v1/responses`, `/api/sessions/*`, `/v1/runs/*`, bearer `API_SERVER_KEY`. Documented at [API Server docs](https://hermesagent.com/docs/user-guide/features/api-server). No file, terminal or Git surface; cannot attach to sessions owned by other surfaces.
 
-- [ ] Tool-card detail available on `chat/stream` (argument and result previews).
-- [ ] Whether approvals appear on `chat/stream`, or the Runs API is required.
-- [ ] Re-attaching to a run's event stream after disconnect.
-- [ ] Which sessions `GET /api/sessions` returns.
-- [ ] Any speech-to-text endpoint (none documented).
+## To confirm against a live backend (record results here)
+
+- [ ] Native client sign-in and socket tickets for `/api/ws` and `/api/host-terminal`.
+- [ ] Remote availability of the Desktop RPC methods, including approvals.
+- [ ] `/api/fs/*` and `/api/git/*` with the same credentials.
+- [ ] Opening and continuing Desktop/CLI sessions from the phone.
+- [ ] Reconnect and replay after a network change.
 
 ---
 

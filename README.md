@@ -1,16 +1,16 @@
 # Hermes Dialup
 
-A community-maintained Android client for [Hermes Agent](https://github.com/NousResearch/hermes-agent). Connects to a remote Hermes backend over a private network through the documented OpenAI-compatible API server, with a native Jetpack Compose UI designed for phones. v1 scope: chat, sessions, approvals, push-to-talk.
+A community-maintained Android client for [Hermes Agent](https://github.com/NousResearch/hermes-agent). Connects to a remote Hermes backend over a private network and aims to bring the Hermes Desktop workspace to an Android phone through a native Jetpack Compose UI.
 
 **This is NOT an official Nous Research project.**
 
 ## Current State (2026-12-12): PAUSED at B6
 
-Implementation reached B6 (reconnect and error states) on 2026-12-04. That code targets the old internal Desktop protocol (`/api/ws`). Spec v3.0 ([IDEA.md](IDEA.md)) narrows the scope and rebases the transport on the Hermes API server. Until development resumes, the official Hermes Webapp in a phone browser is the recommended phone interface. Resume and drop triggers are in IDEA.md section 3.
+Implementation reached B6 (reconnect and error states) on 2026-12-04. That code targets the Desktop gateway protocol (`/api/ws`). Spec v3.1 ([IDEA.md](IDEA.md)) sets the goal as Desktop parity on Android, keeps that backend as the primary transport, and has no push features. Until development resumes, the official Hermes Webapp in a phone browser is the available way to reach the Desktop workspace from a phone. Resume and drop triggers are in IDEA.md section 3.
 
 ## Vision
 
-A small, FOSS, no-Google native Android client for chat, sessions, approvals and push-to-talk with your own Hermes Agent. It speaks the documented API server surface, not the Desktop protocol. File browsing, the terminal and the full workspace are left to the official Webapp.
+Get as close to Hermes Desktop as we can on an Android device: chat, sessions, approvals, file browser, terminal, Git review and the rest of the Desktop workspace, in a native phone UI. Android only, MIT licensed, no Google services, installed from an F-Droid compatible repository, with no push features or extra infrastructure.
 
 ## Quick Start
 
@@ -27,7 +27,7 @@ A small, FOSS, no-Google native Android client for chat, sessions, approvals and
 
 ## Connection
 
-1. Enable the Hermes API server (default port 8642) with an `API_SERVER_KEY` on your server
+1. Serve the Hermes Webapp backend on your server with username/password sign-in (`hermes webapp password`)
 2. Connect phone and server over a private network
 3. First-run wizard: point the app at your server's MagicDNS name or IP
 

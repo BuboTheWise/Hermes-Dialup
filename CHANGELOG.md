@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed (spec v3.1, 2026-12-12)
+- Core goal restated: get as close to Hermes Desktop as possible on Android. File browser, terminal, Git review and other workspace features are back in scope, phased.
+- Android only; openness (MIT, no Google services, F-Droid compatible install) stated as the second core principle.
+- Removed all push features, including polling and UnifiedPush notifications.
+- Transport: Desktop/Webapp backend is primary again; the OpenAI-compatible API server is a portable chat fallback. Coupling tradeoff stated.
+- Reframed the relationship to the official Hermes Mobile app and Webapp; resume and drop triggers updated.
+
 ### Changed (spec v3.0, 2026-12-12)
 - Status set to paused at B6, with resume and drop triggers.
 - Added relationship to the official Hermes Mobile app and Webapp.

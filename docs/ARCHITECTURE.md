@@ -1,4 +1,4 @@
-> **v3.0 (2026-12-12):** The transport described below (WebSocket JSON-RPC `/api/ws`, `/api/ws-ticket`) is the legacy Desktop protocol used by the B1-B6 code. v3.0 uses the Hermes API server over HTTP + SSE (bearer key), default port 8642. See [PROTOCOL.md](PROTOCOL.md) and [IDEA.md](../IDEA.md) section 5. Notifications use polling or optional UnifiedPush, never FCM.
+> **v3.1 (2026-12-12):** The goal is Desktop parity on Android. The primary transport is the Desktop/Webapp backend described below (WebSocket JSON-RPC `/api/ws`), plus its file, Git and host-terminal routes. The OpenAI-compatible API server is a portable chat fallback. See [PROTOCOL.md](PROTOCOL.md) and [IDEA.md](../IDEA.md) section 5. There are no push features.
 
 # High-Level Architecture — Track B (Native Android)
 
