@@ -1,4 +1,60 @@
-# Observed Protocol Contract
+# Protocol Contract — v3.2 target: Hermes 1.x gateway (Desktop/Webapp backend)
+
+**Status (2026-12-12):** Pinned to Hermes Agent **v1.0.2**, commit `750c82d8c6ea29fe0d431cd71d4baef86692eb64`. Everything below is taken from upstream source and docs at that pin and is **not yet verified from a phone**. The legacy v2.0 contract further down describes the pre-1.0 protocol and is superseded wherever it differs; B1–B6 code still follows it. See [IDEA.md](../IDEA.md) section 5.
+
+## Surfaces
+
+| Area | Surface |
+|---|---|
+| Chat, sessions, approvals, models, skills, tools, cron, profiles, projects, groups, inbox | JSON-RPC over WebSocket `/api/ws`, subprotocol `hermes-gateway-v1`, one-use ticket. Contract: [gateway-contract.openrpc.json](https://github.com/NousResearch/hermes-agent/blob/750c82d8c6ea29fe0d431cd71d4baef86692eb64/apps/shared/src/gateway-contract.openrpc.json) (OpenRPC 1.3.2, `info.version` "1", 268 methods, 20 server-request types, 80 notification types) |
+| Files | `/api/fs/list`, `/api/fs/read-text`, `/api/fs/write-text`, `/api/fs/rename`, `/api/fs/stat`, `/api/fs/download`, `/api/files`, `/api/files/read`, `/api/files/upload`, `/api/files/mkdir`, `DELETE /api/files` |
+| Terminal | WebSocket `/api/host-terminal`, ticket from `POST /api/webapp/socket-ticket?socket=host-terminal` |
+| Git | `/api/git/status`, `/api/git/review/*`, `/api/git/branches`, `/api/git/worktrees`, `/api/git/file-diff` |
+| Voice | `POST /api/audio/transcribe`, `POST /api/audio/speak` |
+| Health and auth discovery | `GET /api/status` (reports `auth_required`, `auth_providers`), `GET /api/auth/providers`, `GET /api/auth/me` |
+| Default port | 9120 (gateway-hosted Webapp). Port 9119 (`hermes serve` / dashboard) is deprecated. |
+
+## Authentication (native client)
+
+Source: [routes.py](https://github.com/NousResearch/hermes-agent/blob/750c82d8c6ea29fe0d431cd71d4baef86692eb64/hermes_cli/dashboard_auth/routes.py), [native_flow.py](https://github.com/NousResearch/hermes-agent/blob/750c82d8c6ea29fe0d431cd71d4baef86692eb64/hermes_cli/dashboard_auth/native_flow.py), [webapp_sign_in.py](https://github.com/NousResearch/hermes-agent/blob/750c82d8c6ea29fe0d431cd71d4baef86692eb64/hermes_cli/webapp_sign_in.py).
+
+| Step | Request | Result |
+|---|---|---|
+| 1 | `GET /auth/native/authorize?code_challenge=<S256>&code_challenge_method=S256&redirect_uri=http://127.0.0.1:<port>/<path>&state=<s>[&provider=<name>]` | Redirect to `/login` (password providers) or the identity provider. `redirect_uri` must be a canonical loopback IP URL (no `localhost`). |
+| 2 | User signs in (`POST /auth/password-login` from the form) | Redirect to the loopback URI with `code` (120 s, single use) and `state` |
+| 3 | `POST /auth/native/token {code, code_verifier}` | `{access_token, refresh_token, token_type: "Bearer", expires_at, provider, user_id}`, no cookie |
+| 4 | `POST /auth/native/refresh {refresh_token, provider?}` | New token set; 401 `session_expired` means sign in again |
+| 5 | `POST /api/auth/ws-ticket` (bearer) | `{ticket, ttl_seconds: 30}`, single use; open `/api/ws?ticket=<ticket>` with a fresh one on every reconnect |
+
+Other accepted credentials on a gated Webapp: the deployment session token (`HERMES_DASHBOARD_SESSION_TOKEN`) as bearer, which has no refresh. Tokens from a browser login do not work alone as bearers.
+
+## Socket handshake and rules
+
+1. Connect with the ticket and offer subprotocol `hermes-gateway-v1`. Receive `gateway.ready` (carries skin data and handshake capabilities such as `resumed_handshake`).
+2. Send `client.capabilities {server_requests: true}` only if the app can answer server-to-client requests (`approval`, `clarify`, `sudo`, `secret`). Do not claim the desktop-bridge requests (`preview.*`, `window.read`, `device.*`, `terminal.read`, `display.*`, `theme.*`, `vault.*`).
+3. Call `runtime.describe` (instance, profile, `capabilities`, `session_create` sources and parameters) before `session.create`.
+4. On a reconnect, if `resumed_handshake` is advertised, the first frame is `client.hello {capabilities, watermarks, session_epochs, session_profiles}`; the reply carries each session's replay window and all open requests. A backend without it answers `-32601`; fall back to `session.resume` / `session.events.since` on the same socket.
+5. Core calls: `session.list` (picker mode, `cursor` paging), `session.create`, `session.resume`, `session.transcript`, `prompt.submit` (with `prompt.receipt`), `prompt.cancel`, `session.interrupt`, `session.steer`, `approval.respond`, `clarify.respond`, `session.mutate`.
+6. `-32601` means "not available here"; hide the feature. Some legacy methods answer only for a full interactive grant.
+7. Rewind, edit and regenerate are `prompt.submit` with `truncate_before_row_id` (preferred) or `truncate_before_user_ordinal` plus `confirm_truncate`; see the [programmatic-integration docs](https://hermesagent.com/docs/developer-guide/programmatic-integration).
+
+## Portable chat fallback (API server, port 8642)
+
+`POST /v1/chat/completions`, `POST /v1/responses`, `/api/sessions/*`, `/v1/runs/*`, bearer `API_SERVER_KEY`. Documented at [API Server docs](https://hermesagent.com/docs/user-guide/features/api-server). No file, terminal or Git surface; cannot attach to sessions owned by other surfaces.
+
+## To confirm against a live backend (record results here)
+
+- [ ] Native sign-in (steps 1–5) with username/password over the private network.
+- [ ] Whether the ticket carries the full interactive grant or only canonical session methods.
+- [ ] Whether `/api/fs/*`, `/api/git/*`, `/api/audio/*` accept the native bearer, and which ticket route `/api/host-terminal` accepts for it.
+- [ ] How rename, archive, delete, pin and branch map onto `session.mutate`.
+- [ ] Opening and continuing Desktop/CLI sessions from the phone.
+- [ ] Reconnect and replay (`client.hello`) after a network change.
+
+---
+
+# Legacy: Observed Desktop Protocol Contract (v2.0)
+
 
 This document records the HTTP + WebSocket API contract observed from the Hermes Agent Desktop client. It is our single source of truth — if something changes, we update this doc first, then update our network layer.
 

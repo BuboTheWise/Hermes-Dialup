@@ -1,3 +1,5 @@
+> **v3.2 (2026-12-12):** The goal is parity with Hermes Desktop 1.x on Android (pinned to v1.0.2). The primary transport is the 1.x gateway-hosted Webapp backend (WebSocket JSON-RPC `/api/ws`, subprotocol `hermes-gateway-v1`, native bearer sign-in, port 9120), plus its file, Git and host-terminal routes. The diagrams below describe the pre-1.0 B1–B6 shape. The OpenAI-compatible API server is a portable chat fallback. See [PROTOCOL.md](PROTOCOL.md) and [IDEA.md](../IDEA.md) section 5. There are no push features.
+
 # High-Level Architecture — Track B (Native Android)
 
 ## System Overview
@@ -88,7 +90,7 @@ Session management, model querying, message fetching. Full route table in PROTOC
 JSON-RPC 2.0 protocol over WebSocket:
 - Client sends requests with methods like `"prompt.submit"` to submit messages
 - Server streams events: `message.start`, `message.delta`, `tool.start`, `tool.complete`
-- Auth via single-use ticket obtained from `/api/ws-ticket` endpoint or private mesh token
+- Auth via single-use ticket obtained from `/api/ws-ticket` endpoint or private mesh token (pre-1.0; the 1.x flow is native sign-in plus `POST /api/auth/ws-ticket`, see [PROTOCOL.md](PROTOCOL.md))
 
 **Critical JSON-RPC Methods:**
 

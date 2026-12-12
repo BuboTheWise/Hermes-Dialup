@@ -1,7 +1,9 @@
 # Hermes Dialup — Track B Requirements Specification (Option B / Native Android)
 
-**Status:** Draft v1.0
-**Date:** 2026-08-18
+**Status:** v3.2 (paused at B6)
+**Date:** 2026-12-12
+
+> v3.2 supersedes the v1.0 requirements below where they conflict. Goal: parity with Hermes Desktop 1.x (pinned to v1.0.2) on Android. Transport is the 1.x gateway-hosted Webapp backend (see [PROTOCOL.md](PROTOCOL.md)); the file browser (F6) stays in scope. The feature-by-feature map is IDEA.md section 4.2.
 
 ---
 
@@ -97,8 +99,23 @@
 
 ---
 
+## v3.2 Requirements (Desktop 1.x parity, phased)
+
+- [ ] Connect to the 1.x gateway-hosted Webapp backend (port 9120) over a private network using the native sign-in flow (username/password or deployment session token); no Nous account.
+- [ ] Reconnect with replay (`client.hello`) and feature gating from `runtime.describe`; treat `-32601` as "not available".
+- [ ] Chat with streamed replies, inline tool cards, stop and steer; sessions shared with Desktop where possible.
+- [ ] Approvals and clarifications answered inline.
+- [ ] File browser: browse, view, edit, rename, upload, download.
+- [ ] Terminal: host shell.
+- [ ] Git review: status, diffs, staging, commits, branches.
+- [ ] Model picker, slash commands, skills, routines, inbox, artifacts, agents and profiles, capabilities management, settings.
+- [ ] Simple-mode (chat-first) layout as the phone default; Advanced surfaces as full-screen destinations.
+- [ ] Attachments and push-to-talk (later phases).
+- [ ] No push features or notification infrastructure.
+- [ ] Android only; MIT; no Google Play Services, Firebase or Crashlytics; F-Droid compatible repository distribution.
+
 ## Out of Scope (v1)
 - Offline agent execution or local LLM inference on device.
-- Push notifications (background sync is not in v1 scope).
-- Voice input/output.
+- Push notifications of any kind.
+- iOS.
 - Official F-Droid index submission (ad-hoc repo support is in scope; official indexing is later).

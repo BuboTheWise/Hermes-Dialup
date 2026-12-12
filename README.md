@@ -1,18 +1,16 @@
 # Hermes Dialup
 
-A community-maintained Android client for [Hermes Agent](https://github.com/NousResearch/hermes-agent). Connects to a remote Hermes backend over a private network and provides full agent functionality through a native Jetpack Compose UI designed for phones.
+A community-maintained Android client for [Hermes Agent](https://github.com/NousResearch/hermes-agent). Connects to a remote Hermes backend over a private network and aims to bring the Hermes Desktop workspace to an Android phone through a native Jetpack Compose UI.
 
 **This is NOT an official Nous Research project.**
 
-## Current State (2026-11-23)
+## Current State (2026-12-12): PAUSED at B6
 
-The project has substantial design documentation but is **not yet ready for atomic task decomposition**.
-
-Key open questions remain (see [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md)). Decomposition will be more effective once these are resolved.
+Implementation reached B6 (reconnect and error states) on 2026-12-04. That code targets the pre-1.0 Desktop gateway protocol. Spec v3.2 ([IDEA.md](IDEA.md)) re-assesses the project against Hermes Desktop 1.x (pinned to Hermes Agent v1.0.2): the goal is Desktop parity on Android, the transport is the 1.x gateway-hosted Webapp backend (port 9120, `/api/ws`, native bearer sign-in), and there are no push features. Until development resumes, the official Hermes Webapp in a phone browser is the available way to reach the Desktop workspace from a phone. Resume and drop triggers are in IDEA.md section 3.
 
 ## Vision
 
-A phone that does what the desktop does: real-time agent conversations with streaming tool output, session management, file operations, skill browsing — all rendered as a native Android app. The app speaks the same gateway protocol as the Desktop client but owns all presentation. **Only wire-level protocol changes matter — upstream UI rewrites don't affect us.**
+Get as close to Hermes Desktop as we can on an Android device: chat, sessions, approvals, file browser, terminal, Git review and the rest of the Desktop workspace, in a native phone UI. Android only, MIT licensed, no Google services, installed from an F-Droid compatible repository, with no push features or extra infrastructure.
 
 ## Quick Start
 
@@ -29,7 +27,7 @@ A phone that does what the desktop does: real-time agent conversations with stre
 
 ## Connection
 
-1. Run `hermes serve` on your server
+1. Serve the Hermes Webapp backend on your server (`hermes webapp --host <private-address> --no-open`, default port 9120) with username/password sign-in (`hermes webapp password`) or a deployment session token
 2. Connect phone and server over a private network
 3. First-run wizard: point the app at your server's MagicDNS name or IP
 

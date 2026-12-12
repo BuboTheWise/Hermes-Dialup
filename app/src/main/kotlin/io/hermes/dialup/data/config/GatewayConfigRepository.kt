@@ -19,7 +19,7 @@ import javax.inject.Singleton
  * Gateway connection configuration persisted via DataStore-preferences.
  */
 data class GatewayConfig(
-    val gatewayUrl: String = "ws://100.64.0.1:9119",
+    val gatewayUrl: String = "",
     val bearerToken: String = ""
 )
 
@@ -36,7 +36,8 @@ class GatewayConfigRepository @Inject constructor(
 
     private val GATEWAY_URL_KEY = stringPreferencesKey("gateway_url")
     private val BEARER_TOKEN_KEY = stringPreferencesKey("bearer_token")
-    private val DEFAULT_URL = "ws://100.64.0.1:9119"
+    // No prefilled host: the user enters their own backend URL (gateway-hosted Webapp, default port 9120).
+    private val DEFAULT_URL = ""
 
     val configFlow: Flow<GatewayConfig> = dataStore.data.map { prefs ->
         GatewayConfig(

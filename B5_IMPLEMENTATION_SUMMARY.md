@@ -100,7 +100,7 @@
 ### Deliverables Ready
 
 - Commit: Will create commit "dialup: B5 chat screen + streaming" once build succeeds
-- APK path: `~/Projects/Hermes-Dialup/app/build/outputs/apk/debug/hermes-dialup-debug.apk` (after successful build)
+- APK path: `app/build/outputs/apk/debug/hermes-dialup-debug.apk` (relative to the repository root) (after successful build)
 - Testing log: Will capture real send→stream→complete exchange after deployment
 
 ### Protocol Gaps

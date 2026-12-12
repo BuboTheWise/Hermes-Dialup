@@ -1,3 +1,9 @@
+# v3.2 note (2026-12-12)
+
+Development is paused at B6; see [IDEA.md](../IDEA.md) section 3 for resume and drop triggers. Open verification items for the Desktop/Webapp backend transport are listed in IDEA.md section 5.5 and [PROTOCOL.md](PROTOCOL.md).
+
+---
+
 # Hermes-Dialup Open Questions (Resolved)
 
 **Status:** Most questions resolved 2026-11-23 based on scope clarifications.
