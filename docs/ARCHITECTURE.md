@@ -90,7 +90,7 @@ Session management, model querying, message fetching. Full route table in PROTOC
 JSON-RPC 2.0 protocol over WebSocket:
 - Client sends requests with methods like `"prompt.submit"` to submit messages
 - Server streams events: `message.start`, `message.delta`, `tool.start`, `tool.complete`
-- Auth via single-use ticket obtained from `/api/ws-ticket` endpoint or private mesh token
+- Auth via single-use ticket obtained from `/api/ws-ticket` endpoint or private mesh token (pre-1.0; the 1.x flow is native sign-in plus `POST /api/auth/ws-ticket`, see [PROTOCOL.md](PROTOCOL.md))
 
 **Critical JSON-RPC Methods:**
 
