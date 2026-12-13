@@ -1,4 +1,4 @@
-# Protocol Contract — v3.2 target: Hermes 1.x gateway (Desktop/Webapp backend)
+# Protocol Contract — v3.3 target: Hermes 1.x gateway (Desktop/Webapp backend) plus the Kanban plugin API
 
 **Status (2026-12-12):** Pinned to Hermes Agent **v1.0.2**, commit `750c82d8c6ea29fe0d431cd71d4baef86692eb64`. Everything below is taken from upstream source and docs at that pin and is **not yet verified from a phone**. The legacy v2.0 contract further down describes the pre-1.0 protocol and is superseded wherever it differs; B1–B6 code still follows it. See [IDEA.md](../IDEA.md) section 5.
 
@@ -11,6 +11,8 @@
 | Terminal | WebSocket `/api/host-terminal`, ticket from `POST /api/webapp/socket-ticket?socket=host-terminal` |
 | Git | `/api/git/status`, `/api/git/review/*`, `/api/git/branches`, `/api/git/worktrees`, `/api/git/file-diff` |
 | Voice | `POST /api/audio/transcribe`, `POST /api/audio/speak` |
+| Kanban | HTTP `/api/plugins/kanban/*` and WebSocket `/api/plugins/kanban/events`, a bundled plugin API outside the gateway socket. Full route table, shapes, auth and fallbacks: [IDEA.md](../IDEA.md) section 11 |
+| Plugin availability | `GET /api/dashboard/plugins` (entries carry `name`, `version`, `has_api`) |
 | Health and auth discovery | `GET /api/status` (reports `auth_required`, `auth_providers`), `GET /api/auth/providers`, `GET /api/auth/me` |
 | Default port | 9120 (gateway-hosted Webapp). Port 9119 (`hermes serve` / dashboard) is deprecated. |
 
@@ -50,6 +52,7 @@ Other accepted credentials on a gated Webapp: the deployment session token (`HER
 - [ ] How rename, archive, delete, pin and branch map onto `session.mutate`.
 - [ ] Opening and continuing Desktop/CLI sessions from the phone.
 - [ ] Reconnect and replay (`client.hello`) after a network change.
+- [ ] Kanban: bearer on `/api/plugins/kanban/*`; `/events` with a `socket=plugin` ticket (subprotocols `hermes-plugin-v1, hermes-plugin-ticket.<t>`) and with `?token=`; `GET /api/dashboard/plugins` lists `kanban` with `has_api: true`; `GET /workflow` shape; `GET /board` cost on a large board; whether the router publishes an OpenAPI document. Full list: IDEA.md 11.11.
 
 ---
 

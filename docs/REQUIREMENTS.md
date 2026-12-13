@@ -1,6 +1,6 @@
 # Hermes Dialup — Track B Requirements Specification (Option B / Native Android)
 
-**Status:** v3.2 (paused at B6)
+**Status:** v3.3 (paused at B6)
 **Date:** 2026-12-12
 
 > v3.2 supersedes the v1.0 requirements below where they conflict. Goal: parity with Hermes Desktop 1.x (pinned to v1.0.2) on Android. Transport is the 1.x gateway-hosted Webapp backend (see [PROTOCOL.md](PROTOCOL.md)); the file browser (F6) stays in scope. The feature-by-feature map is IDEA.md section 4.2.
@@ -113,6 +113,15 @@
 - [ ] Attachments and push-to-talk (later phases).
 - [ ] No push features or notification infrastructure.
 - [ ] Android only; MIT; no Google Play Services, Firebase or Crashlytics; F-Droid compatible repository distribution.
+
+## v3.3 Requirements (Kanban board)
+
+- [ ] **Kanban board (required, Phase 1):** a native screen on the bundled plugin REST API (`/api/plugins/kanban/*`) and its `/events` socket, using the native bearer sign-in; see IDEA.md section 11.
+- [ ] Boards picker, columns from `GET /workflow`, task cards, task details with comments, create, move, edit, archive, and live refresh while the screen is open (fallback polling when no socket); the server's active board is never changed.
+- [ ] Refused moves show the server's message; the app never crashes on unknown statuses or fields.
+- [ ] A small compile-time plugin-screen extension point (`PluginScreen`, `PluginApi`), gated by `GET /api/dashboard/plugins`; Kanban is the only implementation. No plugin store, browser, install, update, enable/disable, third-party plugin code or JS runtime.
+- [ ] Degraded tiers: polling; read-only list from `hermes kanban list --json` through the host terminal; open the Webapp's `/kanban` page in the phone browser.
+- [ ] No push or background delivery of Kanban events.
 
 ## Out of Scope (v1)
 - Offline agent execution or local LLM inference on device.

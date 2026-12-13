@@ -14,6 +14,10 @@ This document records the pinned Hermes Agent upstream commit and sync methodolo
 
 The spec (IDEA.md v3.2, PROTOCOL.md) was reviewed against this pin. The code pin below is **older** and is what B1–B6 were built on.
 
+## Kanban reference (v3.3, 2026-12-12)
+
+The Kanban section of the spec (IDEA.md section 11) was read from upstream `main` at commit [`fa5918bf937a2b6f84b3874f7e6f15e08b5c8710`](https://github.com/NousResearch/hermes-agent/commit/fa5918bf937a2b6f84b3874f7e6f15e08b5c8710), which is newer than the v1.0.2 spec pin. The same files exist at the pin (`plugins/kanban/dashboard/plugin_api.py`, `apps/desktop/src/plugins/kanban/`, `hermes_cli/web_routers/webapp.py`). On resume, re-read the plugin router at the then-current release and diff its routes against IDEA.md 11.5; the router has no versioned contract file, so fixtures in the app's tests are the contract check.
+
 ## Code pin (B1–B6, historical)
 
 | Field | Value |
