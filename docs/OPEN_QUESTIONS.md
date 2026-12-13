@@ -1,3 +1,9 @@
+# v3.3 note (2026-12-12)
+
+The Kanban board is now a required feature (IDEA.md section 11); its open verification items are in 11.11. Plugins in general are limited to a small compile-time extension point (11.8).
+
+---
+
 # v3.2 note (2026-12-12)
 
 Development is paused at B6; see [IDEA.md](../IDEA.md) section 3 for resume and drop triggers. Open verification items for the Desktop/Webapp backend transport are listed in IDEA.md section 5.5 and [PROTOCOL.md](PROTOCOL.md).

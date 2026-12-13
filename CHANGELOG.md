@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed (spec v3.3, 2026-12-12)
+- **Kanban board is a required feature.** New IDEA.md section 11: the board's backend is the bundled `plugins/kanban` plugin API (`/api/plugins/kanban/*` plus an `/events` socket), reused by Desktop's own board, served by the same app as the Webapp on port 9120 and reachable with the existing native bearer. Mapped every route, the multi-board model, live updates, auth for the socket, server-side enablement and how likely it is to outlive the deprecated dashboard.
+- Approach: a native Kotlin Kanban screen on the REST API (not a WebView), with a `KanbanRepository` adapter, a minimum Desktop-matching feature set in Phase 1 (boards, columns, cards, details, comments, create/move/edit, live refresh), extras in Phase 3, acceptance criteria, risks and a four-tier fallback (full, polling, read-only via `hermes kanban list --json`, open in browser).
+- **Plugin extension point, deliberately small:** a compile-time `PluginScreen` mapped to a server plugin's `/api/plugins/<name>` namespace, gated by the `GET /api/dashboard/plugins` manifest list. Kanban is the only implementation. Out of scope: plugin store, browsing, install/update/enable, loading any plugin UI code, a general plugin SDK, other plugins.
+- Feature map (4.2), phases (4.3), non-goals, transport table (5.2), live updates (6), Hermes-only dependencies (7), milestones (10) and the resume triggers updated. Still no push features. Dev remains paused at B6.
+
 ### Changed (OPSEC cleanup and consistency, 2026-12-12)
 - Removed the hardcoded private-network default URL from the gateway config; the default is now empty and the user enters their own backend URL.
 - Replaced host/profile names in the work plan with generic role names, and a home-relative path in the B5 summary with a repository-relative one.
